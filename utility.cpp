@@ -1,15 +1,8 @@
-#ifndef UTILITY_H
-#define UTILITY_H
 
-#include <vector>
-#include <cmath>
-#include <random>
-#include <tuple>
+#include "utility.h"
 
-class utility {
-public:
-    static std::tuple<std::vector<std::vector<double>>, std::vector<double>> 
-    spiral_data(int samples = 100, int classes = 3) {
+std::tuple<std::vector<std::vector<double>>, std::vector<double>> 
+    utility::spiral_data(int samples, int classes) {
         // Initialize random number generator
         std::random_device rd;
         std::mt19937 gen(rd());
@@ -40,6 +33,21 @@ public:
 
         return std::make_tuple(X, y);
     }
-};
 
-#endif
+
+ std::tuple<std::vector<std::vector<double>>, std::vector<double>>
+        utility::sine_data(int samples) {
+            // Initialize vectors
+            std::vector<std::vector<double>> X(samples, std::vector<double>(1));
+            std::vector<double> y(samples);
+
+            // Generate data points
+            for (int i = 0; i < samples; i++) {
+                double x = (i * 2 * M_PI) / samples;  // x ranges from 0 to 2π
+                X[i][0] = x;
+                y[i] = sin(x);  // y = sin(x)
+            }
+
+            return std::make_tuple(X, y);
+        }
+

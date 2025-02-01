@@ -2,7 +2,7 @@
 #define LAYERDENSE_CPP
 #include "layer_dense.h"
 
-void layer_dense::foward(MatrixWrapper inputs){
+void layer_dense::forward(MatrixWrapper inputs){
     this->inputs = inputs;
     output = inputs.dot(weights).add(biases);
 }
@@ -45,6 +45,10 @@ void layer_dense::backward(MatrixWrapper dvalues) {
 
     // Gradient on values
     dinputs = dvalues.dot(weights.transpose());
+}
+
+MatrixWrapper layer_dense::predictions(const MatrixWrapper& outputs) const {
+    return outputs;
 }
 
 #endif // end og cpp definition

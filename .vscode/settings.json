@@ -65,6 +65,9 @@
         "valarray": "cpp",
         "variant": "cpp",
         "algorithm": "cpp",
-        "hash_map": "cpp"
+        "hash_map": "cpp",
+        "regex": "cpp",
+        "unordered_set": "cpp",
+        "utility": "cpp"
     }
 }

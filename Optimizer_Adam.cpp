@@ -1,37 +1,12 @@
-#ifndef OPTIMIZER_ADAM_CPP
-#define OPTIMIZER_ADAM_CPP
+#include "Optimizer_Adam.h"
 
-#include "layer_dense.h"
-#include "matrixwrapper.h"
-
-class Optimizer_Adam {
-public:
-   double learning_rate;
-   double current_learning_rate;
-   double decay;
-   double epsilon;
-   double beta_1;
-   double beta_2;
-   int iterations;
-
-   // Constructor with default values
-   Optimizer_Adam(double learning_rate = 0.001, double decay = 0.0,
-                 double epsilon = 1e-7, double beta_1 = 0.9, double beta_2 = 0.999)
-       : learning_rate(learning_rate),
-         current_learning_rate(learning_rate),
-         decay(decay),
-         epsilon(epsilon),
-         beta_1(beta_1),
-         beta_2(beta_2),
-         iterations(0) {}
-
-   void pre_update_params() {
+   void Optimizer_Adam::pre_update_params() {
        if (decay != 0.0) {
            current_learning_rate = learning_rate * (1.0 / (1.0 + decay * iterations));
        }
    }
 
-   void update_params(layer_dense& layer) {
+   void Optimizer_Adam::update_params(layer_dense& layer) {
        // Initialize momentum and cache arrays if they don't exist
        if (!layer.has_cache) {
            layer.weight_momentums = MatrixWrapper::zeros_like(layer.weights);
@@ -75,9 +50,6 @@ public:
            (bias_cache_corrected.sqrt().addScalar(epsilon)));
    }
 
-   void post_update_params() {
+   void Optimizer_Adam::post_update_params() {
        iterations++;
    }
-};
-
-#endif

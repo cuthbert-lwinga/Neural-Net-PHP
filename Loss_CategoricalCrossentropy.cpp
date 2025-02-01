@@ -1,15 +1,7 @@
-#ifndef LOSS_CATEGORICAL_CROSSENTROPY_CPP
-#define LOSS_CATEGORICAL_CROSSENTROPY_CPP
-#include "layer_dense.h"
-#include "Loss.cpp"
-#include <vector>
-
-class Loss_CategoricalCrossentropy : public Loss {
-public:
-    MatrixWrapper dinputs;
+#include "Loss_CategoricalCrossentropy.h"
 
     // Add regularization loss calculation
-        double regularization_loss(const layer_dense& layer) {
+        double Loss_CategoricalCrossentropy::regularization_loss(const layer_dense& layer) {
             double reg_loss = 0.0;
             Eigen::MatrixXd empty_where; // Empty matrix for where parameter
 
@@ -41,7 +33,7 @@ public:
         }
 
 
-    MatrixWrapper forward(const MatrixWrapper& y_pred, const MatrixWrapper& y_true) override {
+    MatrixWrapper Loss_CategoricalCrossentropy::forward(const MatrixWrapper& y_pred, const MatrixWrapper& y_true) {
         // Get number of samples
         int samples = y_pred.getRows();
         // Clip the prediction values to prevent division by 0
@@ -77,7 +69,7 @@ public:
         return negative_log_likelihoods;
     }
 
-    void backward(const MatrixWrapper& dvalues, const MatrixWrapper& y_true) { 
+    void Loss_CategoricalCrossentropy::backward(const MatrixWrapper& dvalues, const MatrixWrapper& y_true) { 
         int samples = dvalues.getRows();
         int labels = dvalues.getCols();
 
@@ -100,7 +92,3 @@ public:
         // Normalize gradient  
         dinputs = dinputs / samples;
     }
-
-};
-
-#endif

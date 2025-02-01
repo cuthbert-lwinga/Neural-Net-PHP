@@ -3,7 +3,14 @@ CXX = g++
 CXXFLAGS = -std=c++17 -Wall -Wno-deprecated-declarations
 
 # Include directories
-INCLUDES = -I./eigen -I./ThreadManager -I.
+INCLUDES = -I./eigen -I./ThreadManager -I. -I./gnuplot-iostream -I/opt/homebrew/include
+
+# Boost library paths
+BOOST_INCLUDE_PATH = /opt/homebrew/include
+BOOST_LIB_PATH = /opt/homebrew/lib
+
+# Linker flags
+LDFLAGS = -L$(BOOST_LIB_PATH) -lboost_iostreams
 
 # Source files
 SRCS = main.cpp \
@@ -12,12 +19,25 @@ SRCS = main.cpp \
        layer_dense.cpp \
        utility.cpp \
        Loss.cpp \
+       Activation_Softmax.cpp \
+       Activation_ReLU.cpp \
        Loss_CategoricalCrossentropy.cpp \
+       Optimizer.cpp \
        Optimizer_SGD.cpp \
        Optimizer_Adagrad.cpp \
        Optimizer_RMSprop.cpp \
        Optimizer_Adam.cpp \
-       Layer_Dropout.cpp
+       Layer.cpp \
+       Layer_Dropout.cpp \
+       Activation_Sigmoid.cpp \
+       Loss_BinaryCrossentropy.cpp \
+       Activation_Linear.cpp \
+       Loss_MeanSquaredError.cpp \
+       Loss_MeanAbsoluteError.cpp \
+       Accuracy.cpp \
+       Accuracy_Categorical.cpp \
+       Accuracy_Regression.cpp \
+       Model.cpp
 
 # Object files
 OBJS = $(SRCS:.cpp=.o)
@@ -30,7 +50,7 @@ all: $(TARGET)
 
 # Link the program
 $(TARGET): $(OBJS)
-	$(CXX) $(OBJS) -o $(TARGET)
+	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
 
 # Compile source files
 %.o: %.cpp

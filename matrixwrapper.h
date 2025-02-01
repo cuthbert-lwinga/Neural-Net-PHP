@@ -110,6 +110,11 @@ public:
 
     MatrixWrapper equals(const MatrixWrapper& other) const ;
 
+    // Inside the MatrixWrapper class definition
+    std::vector<double> toVector() const {
+        return std::vector<double>(data.data(), data.data() + data.size());
+    }
+
     void display(int rows = -1, int precision = 6) const;
 
 };

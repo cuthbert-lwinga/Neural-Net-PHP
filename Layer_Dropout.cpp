@@ -1,22 +1,11 @@
-#ifndef LAYER_DROPOUT_H
-#define LAYER_DROPOUT_H
+#include "Layer_Dropout.h"
 
-#include "matrixwrapper.h"
-
-class Layer_Dropout {
-public:
-   double rate;
-   MatrixWrapper inputs;
-   MatrixWrapper binary_mask;
-   MatrixWrapper output;
-   MatrixWrapper dinputs;
-
-   Layer_Dropout(double dropout_rate) {
+   Layer_Dropout::Layer_Dropout(double dropout_rate) {
        // Store inverted rate (success rate)
        rate = 1.0 - dropout_rate;
    }
 
-   void forward(MatrixWrapper inputs) {
+   void Layer_Dropout::forward(MatrixWrapper inputs) {
        // Save inputs
        this->inputs = inputs;
 
@@ -30,10 +19,11 @@ public:
        output = inputs.multiply(binary_mask);
    }
 
-   void backward(MatrixWrapper dvalues) {
+   void Layer_Dropout::backward(MatrixWrapper dvalues) {
        // Gradient on values
        dinputs = dvalues.multiply(binary_mask);
    }
-};
 
-#endif
+MatrixWrapper Layer_Dropout::predictions(const MatrixWrapper& outputs) const {
+    return outputs;
+}

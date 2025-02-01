@@ -1,34 +1,12 @@
-#ifndef OPTIMIZER_RMSPROP_CPP
-#define OPTIMIZER_RMSPROP_CPP
+#include "Optimizer_RMSprop.h"
 
-#include "layer_dense.h"
-#include "matrixwrapper.h"
-
-class Optimizer_RMSprop {
-public:
-   double learning_rate;
-   double current_learning_rate;  
-   double decay;
-   double epsilon;
-   double rho;
-   int iterations;
-   // Constructor with default values
-   Optimizer_RMSprop(double learning_rate = 0.001, double decay = 0.0, 
-                    double epsilon = 1e-7, double rho = 0.9)
-       : learning_rate(learning_rate),
-         current_learning_rate(learning_rate),
-         decay(decay),
-         epsilon(epsilon),
-         rho(rho),
-         iterations(0) {}
-
-   void pre_update_params() {
+   void Optimizer_RMSprop::pre_update_params() {
        if (decay != 0.0) {
            current_learning_rate = learning_rate * (1.0 / (1.0 + decay * iterations));
        }
    }
 
-   void update_params(layer_dense& layer) {
+   void Optimizer_RMSprop::update_params(layer_dense& layer) {
        // Initialize cache arrays if they don't exist
        if (!layer.has_cache) {
            layer.weight_cache = MatrixWrapper::zeros_like(layer.weights);
@@ -53,9 +31,6 @@ public:
                      (layer.bias_cache.sqrt().addScalar(epsilon)));
    }
 
-   void post_update_params() {
+   void Optimizer_RMSprop::post_update_params() {
        iterations++;
    }
-};
-
-#endif
