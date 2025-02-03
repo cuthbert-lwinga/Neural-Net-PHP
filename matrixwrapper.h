@@ -117,6 +117,39 @@ public:
 
     void display(int rows = -1, int precision = 6) const;
 
+     static MatrixWrapper vstack(const std::vector<MatrixWrapper>& matrices) {
+        if (matrices.empty()) {
+            return MatrixWrapper(0, 0);  // Return empty matrix
+        }
+
+        // Calculate total rows and validate column consistency
+        size_t total_rows = 0;
+        const size_t cols = matrices[0].getCols();
+        
+        for (const auto& mat : matrices) {
+            if (mat.getCols() != cols) {
+                throw std::runtime_error("All matrices must have the same number of columns for vstack");
+            }
+            total_rows += mat.getRows();
+        }
+
+        // Create result matrix
+        MatrixWrapper result(total_rows, cols);
+        size_t current_row = 0;
+
+        // Copy data
+        for (const auto& mat : matrices) {
+            for (size_t i = 0; i < mat.getRows(); ++i) {
+                for (size_t j = 0; j < cols; ++j) {
+                    result(current_row + i, j) = mat(i, j);
+                }
+            }
+            current_row += mat.getRows();
+        }
+
+        return result;
+    }
+
 };
 
 

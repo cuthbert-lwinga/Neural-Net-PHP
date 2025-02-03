@@ -27,22 +27,22 @@
 #include <cmath>
 #include <memory>
 
-int main() {
+using namespace std;
 
+int main() {
     try {
-        // Create datasets using utility
-        auto [X_data, y_data] = utility::spiral_data(100000, 3);  // 300 samples, 3 classes
-        auto [X_test_data, y_test_data] = utility::spiral_data(100, 3);  // 60 test samples, 3 classes
+        // Create larger dataset
+        auto [X_data, y_data] = utility::spiral_data(12000, 3);  // More training samples
+        auto [X_test_data, y_test_data] = utility::spiral_data(2000, 3);  // More test samples
         
-        // Create X matrices (these are already vector<vector<double>>)
+        // Create matrices
         MatrixWrapper X(X_data);
         MatrixWrapper X_test(X_test_data);
 
-        // Create one-hot encoded y matrices
+        // One-hot encoding
         std::vector<std::vector<double>> y_one_hot(y_data.size(), std::vector<double>(3, 0.0));
         std::vector<std::vector<double>> y_test_one_hot(y_test_data.size(), std::vector<double>(3, 0.0));
         
-        // Convert labels to one-hot encoding
         for(size_t i = 0; i < y_data.size(); ++i) {
             y_one_hot[i][static_cast<int>(y_data[i])] = 1.0;
         }
@@ -53,38 +53,43 @@ int main() {
         MatrixWrapper y(y_one_hot);
         MatrixWrapper y_test(y_test_one_hot);
 
-        // Create the model
+        // Create model
         Model model;
         
-        // Add layers
-        model.add(std::make_unique<layer_dense>(2, 512, 0.0, 5e-4, 0.0, 5e-4));
+        // Deeper architecture
+        model.add(std::make_unique<layer_dense>(2, 128, 0.0, 5e-4));
+        model.add(std::make_unique<Activation_ReLU>());
+        model.add(std::make_unique<Layer_Dropout>(0.2));
+
+        model.add(std::make_unique<layer_dense>(128, 64));
+        model.add(std::make_unique<Activation_ReLU>());
+        model.add(std::make_unique<Layer_Dropout>(0.2));
+
+        model.add(std::make_unique<layer_dense>(64, 32));
         model.add(std::make_unique<Activation_ReLU>());
         model.add(std::make_unique<Layer_Dropout>(0.1));
-        model.add(std::make_unique<layer_dense>(512, 3));
+
+        model.add(std::make_unique<layer_dense>(32, 3));
         model.add(std::make_unique<Activation_Softmax>());
         
-        // Create loss, optimizer and accuracy objects
-        auto* loss = new Loss_CategoricalCrossentropy();
-        auto* optimizer = new Optimizer_Adam(0.05);
-        optimizer->decay = 5e-5;
-        auto* accuracy = new Accuracy_Categorical();
-        
-        // Set up the model
-        model.set(loss, optimizer, accuracy);
-        
-        // Finalize the model
+        // Create objects with optimized parameters
+        auto loss = std::make_unique<Loss_CategoricalCrossentropy>();
+        auto optimizer = std::make_unique<Optimizer_Adam>(0.001, 5e-4);  // Lower learning rate
+        auto accuracy = std::make_unique<Accuracy_Categorical>();
+
+        model.set(std::move(loss), std::move(optimizer), std::move(accuracy));
         model.finalize();
         
-        // Create validation data pair
         auto validation_data = std::make_pair(X_test, y_test);
         
-        // Train the model
-        model.train(X, y, 10000,100, 100, &validation_data);
+        // Train with smaller batch size
+        model.train(X, y, 
+                   1000,    // More epochs
+                   32,     // Smaller batch size
+                   100, 
+                   &validation_data);
         
-        // Clean up
-        delete loss;
-        delete optimizer;
-        delete accuracy;
+        model.save("spiral_model_optimized.bin");
         
     } catch (const std::exception& e) {
         std::cerr << "Error occurred: " << e.what() << std::endl;

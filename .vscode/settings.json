@@ -68,6 +68,7 @@
         "hash_map": "cpp",
         "regex": "cpp",
         "unordered_set": "cpp",
-        "utility": "cpp"
+        "utility": "cpp",
+        "dense": "cpp"
     }
 }

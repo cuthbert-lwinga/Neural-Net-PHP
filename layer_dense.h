@@ -53,6 +53,10 @@ class layer_dense: public Layer {
         // bool isTrainable() const override { return true; }
         MatrixWrapper predictions(const MatrixWrapper& outputs) const override;
 
+        std::unique_ptr<Layer> clone() const override {
+                return std::make_unique<layer_dense>(*this);
+        }
+
 };
 
 #endif

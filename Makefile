@@ -22,6 +22,7 @@ SRCS = main.cpp \
        Activation_Softmax.cpp \
        Activation_ReLU.cpp \
        Loss_CategoricalCrossentropy.cpp \
+       Activation_Softmax_Loss_CategoricalCrossentropy.cpp \
        Optimizer.cpp \
        Optimizer_SGD.cpp \
        Optimizer_Adagrad.cpp \
