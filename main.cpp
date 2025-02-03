@@ -20,7 +20,7 @@
 #include "Model.h"
 #include "Accuracy.h"
 #include "Accuracy_Categorical.h"
-#include "gnuplot-iostream.h"
+// #include "gnuplot-iostream.h"
 #include <iostream>
 #include <vector>
 #include <random>
@@ -84,7 +84,7 @@ int main() {
         
         // Train with smaller batch size
         model.train(X, y, 
-                   1000,    // More epochs
+                   2000,    // More epochs
                    32,     // Smaller batch size
                    100, 
                    &validation_data);

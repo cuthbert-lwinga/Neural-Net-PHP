@@ -1,16 +1,9 @@
 # Compiler and flags
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wno-deprecated-declarations
+CXXFLAGS = -std=c++17 -Wall -O3 -pthread
 
 # Include directories
-INCLUDES = -I./eigen -I./ThreadManager -I. -I./gnuplot-iostream -I/opt/homebrew/include
-
-# Boost library paths
-BOOST_INCLUDE_PATH = /opt/homebrew/include
-BOOST_LIB_PATH = /opt/homebrew/lib
-
-# Linker flags
-LDFLAGS = -L$(BOOST_LIB_PATH) -lboost_iostreams
+INCLUDES = -I./eigen -I./ThreadManager -I.
 
 # Source files
 SRCS = main.cpp \
@@ -40,31 +33,69 @@ SRCS = main.cpp \
        Accuracy_Regression.cpp \
        Model.cpp
 
-# Object files
+# Object files with directory structure maintained
 OBJS = $(SRCS:.cpp=.o)
 
 # Output binary
 TARGET = neural_network
+
+# Build type (Debug/Release)
+BUILD_TYPE ?= Release
+
+# Debug flags
+ifeq ($(BUILD_TYPE),Debug)
+    CXXFLAGS += -g -DDEBUG
+else
+    CXXFLAGS += -O3 -DNDEBUG
+endif
+
+# OS detection
+ifeq ($(OS),Windows_NT)
+    TARGET := $(TARGET).exe
+    RM := del /Q /F
+else
+    RM := rm -f
+endif
 
 # Default target
 all: $(TARGET)
 
 # Link the program
 $(TARGET): $(OBJS)
-	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
+	@echo "Linking $(TARGET)..."
+	@$(CXX) $(OBJS) -o $(TARGET)
+	@echo "Build complete!"
 
 # Compile source files
 %.o: %.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+	@echo "Compiling $<..."
+	@$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 # Clean build files
 clean:
-	rm -f $(OBJS) $(TARGET)
-	rm -f ThreadManager/*.o
+	@echo "Cleaning build files..."
+	@$(RM) $(OBJS) $(TARGET)
+	@$(RM) ThreadManager/*.o
+	@echo "Clean complete!"
 
-# Additional dependencies
-main.o: Loss.cpp Loss_CategoricalCrossentropy.cpp
-Loss_CategoricalCrossentropy.o: Loss.cpp
+# Show help
+help:
+	@echo "Available targets:"
+	@echo "  all        : Build the project (default)"
+	@echo "  clean      : Remove build files"
+	@echo "  help       : Show this help message"
+	@echo ""
+	@echo "Configuration:"
+	@echo "  BUILD_TYPE : Debug or Release (current: $(BUILD_TYPE))"
+	@echo "  CXX        : Compiler (current: $(CXX))"
+	@echo "  CXXFLAGS   : Compiler flags (current: $(CXXFLAGS))"
 
 # Phony targets
-.PHONY: all clean
+.PHONY: all clean help
+
+# Dependencies
+-include $(OBJS:.o=.d)
+
+# Generate dependency files
+%.d: %.cpp
+	@$(CXX) $(CXXFLAGS) $(INCLUDES) -MM -MT $(@:.d=.o) $< > $@
