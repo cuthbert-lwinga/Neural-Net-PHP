@@ -20,7 +20,6 @@
 #include "Model.h"
 #include "Accuracy.h"
 #include "Accuracy_Categorical.h"
-// #include "gnuplot-iostream.h"
 #include <iostream>
 #include <vector>
 #include <random>
