@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Neural-Net-PHP tests: every zoo model's test vectors (made by PyTorch) on both engines.
+ *
+ *   php php/tests/run.php [--small] [--engine=php|cpp|both] [--php-samples=2]
+ *
+ * Models and test files come from NEURALNET_MODELS (or the default model folder) and are downloaded
+ * if missing. --small skips the three big text encoders (700 MB). Exit code 1 on any failure.
+ */
+
+require __DIR__ . '/../autoload.php';
+
+use NeuralNetPHP\Model;
+use NeuralNetPHP\NeuralNet;
+use NeuralNetPHP\Php\Image;
+use NeuralNetPHP\Php\NnpFile;
+use NeuralNetPHP\Php\Tensor;
+use NeuralNetPHP\Turbo;
+use NeuralNetPHP\Zoo;
+
+$opts = getopt('', ['small', 'engine:', 'php-samples:', 'only:']);
+$small = isset($opts['small']);
+$phpSamples = (int) ($opts['php-samples'] ?? 2);
+$only = isset($opts['only']) ? explode(',', $opts['only']) : null;
+$engines = match ($opts['engine'] ?? 'both') {
+    'php' => ['php'],
+    'cpp' => ['cpp'],
+    default => Turbo::available() ? ['cpp', 'php'] : ['php'],
+};
+$big = ['toxicity', 'minilm_l6', 'bge_small_en'];
+
+$failures = 0;
+$report = static function (bool $ok, string $what) use (&$failures): void {
+    if (!$ok) {
+        $failures++;
+    }
+    echo ($ok ? '  ok    ' : '  FAIL  ') . $what . "\n";
+};
+
+$info = NeuralNet::engineInfo();
+printf("Neural-Net-PHP %s, PHP %s, %s, turbo: %s, JIT: %s\nmodels: %s\n\n", NeuralNet::VERSION, PHP_VERSION, $info['platform'],
+    $info['library'] ? 'on (' . basename(dirname($info['library'])) . ')' : 'off (' . $info['reason'] . ')', $info['jit'] ? 'on' : 'off', Zoo::modelDir());
+if (in_array('cpp', $engines, true) && !Turbo::available()) {
+    echo "turbo was requested but is off: " . Turbo::reason() . "\n";
+    exit(1);
+}
+
+// Downloads a model plus its test files if they're missing.
+$fetch = static function (string $name): string {
+    $m = Zoo::entry($name);
+    $model = Zoo::path($name);
+    foreach ($m['tests'] ?? [] as $t) {
+        $p = Zoo::modelDir() . '/' . $t['file'];
+        if (!is_file($p) || filesize($p) !== (int) $t['size']) {
+            Zoo::download($t['url'], $p, $t['sha256'], (int) $t['size']);
+        }
+    }
+    return $model;
+};
+
+$maxDiff = static function (array $a, array $b): float {
+    $d = 0.0;
+    foreach ($a as $i => $v) {
+        $d = max($d, abs($v - ($b[$i] ?? INF)));
+    }
+    return $d;
+};
+
+$rows = static function (Tensor $t, int $n): Tensor {
+    $per = intdiv(count($t->data), max(1, $t->shape[0]));
+    $s = $t->shape;
+    $s[0] = min($n, $t->shape[0]);
+    return new Tensor($s, array_slice($t->data, 0, $s[0] * $per));
+};
+
+foreach (array_keys(Zoo::models()) as $name) {
+    if (($small && in_array($name, $big, true)) || ($only && !in_array($name, $only, true))) {
+        continue;
+    }
+    $path = $fetch($name);
+    $dir = dirname($path);
+    $entry = Zoo::entry($name);
+    foreach ($engines as $engine) {
+        echo "$name [$engine]\n";
+        $t0 = microtime(true);
+        $model = Model::load($path, $engine);
+        $limit = $engine === 'php' ? $phpSamples : PHP_INT_MAX;
+        foreach ($entry['tests'] ?? [] as $t) {
+            if (!str_ends_with($t['file'], '.nnp')) {
+                continue;
+            }
+            $tv = NnpFile::open($dir . '/' . $t['file']);
+            $h = $tv->header;
+            $tol = (float) ($h['tolerance'] ?? 1e-4);
+            $kind = $h['kind'] ?? (isset($h['texts']) ? 'text' : 'plain');
+            $label = basename($t['file']);
+            switch ($kind) {
+                case 'plain':
+                    $x = $rows($tv->tensor($h['input']), $limit);
+                    $exp = $tv->tensor($h['expected'] ?? 'expected');
+                    $y = $model->predictFlat($x->data, $x->shape);
+                    $d = $maxDiff($y['data'], $exp->data);
+                    $report($d <= $tol, sprintf('%s: %d samples, max diff %.2e (tolerance %.0e)', $label, $x->shape[0], $d, $tol));
+                    break;
+                case 'text':
+                    $texts = $h['texts'];
+                    if ($tv->has('expected_ids')) {
+                        $want = $tv->tensor('expected_ids');
+                        $ids = (new \NeuralNetPHP\Php\Tokenizer(NnpFile::open($path, false)->header['tokenizer']))->encodeBatch($texts);
+                        $same = $ids->shape === $want->shape && array_map('intval', $ids->data) === array_map('intval', $want->data);
+                        if ($engine === 'cpp') {   // the C++ tokenizer, through the turbo
+                            foreach ($texts as $i => $text) {
+                                $row = array_map('intval', array_slice($want->data, $i * $want->shape[1], $want->shape[1]));
+                                $mine = $model->tokenize($text);
+                                $same = $same && $mine === array_slice($row, 0, count($mine));
+                            }
+                        }
+                        $report($same, "$label: token ids of " . count($texts) . ' texts identical to Python');
+                    }
+                    $n = min($limit, count($texts));
+                    $y = $model->backend()->text(array_slice($texts, 0, $n));
+                    $exp = $tv->tensor($h['expected'] ?? 'expected');
+                    $per = intdiv(count($exp->data), $exp->shape[0]);
+                    $d = $maxDiff($y['data'], array_slice($exp->data, 0, $n * $per));
+                    $report(count($y['data']) === $n * $per && $d <= $tol, sprintf('%s: %d texts, max diff %.2e (tolerance %.0e)', $label, $n, $d, $tol));
+                    break;
+                case 'detections':
+                    $x = $rows($tv->tensor($h['input']), $limit);
+                    $y = $model->predictFlat($x->data, $x->shape);
+                    $expOut = $tv->tensor('expected_output');
+                    $d = $maxDiff($y['data'], $expOut->data);
+                    $report($d <= $tol, sprintf('%s: raw outputs of %d images, max diff %.2e (tolerance %.0e)', $label, $x->shape[0], $d, $tol));
+                    $K = (int) ($h['keypoints'] ?? 0);
+                    $want = $tv->tensor('expected_detections');
+                    $width = 7 + 2 * $K;
+                    $per = intdiv(count($y['data']), $y['shape'][0]);
+                    $got = [];
+                    for ($img = 0; $img < $x->shape[0]; $img++) {
+                        $out = new Tensor([1, $y['shape'][1], $y['shape'][2]], array_slice($y['data'], $img * $per, $per));
+                        foreach (Image::decodeDetections($out, (float) $h['conf'], (float) $h['iou'], (int) ($h['max_det'] ?? 300), $K) as $e) {
+                            $got[] = array_merge([$img, $e['x1'], $e['y1'], $e['x2'], $e['y2'], $e['score'], $e['cls']], $e['kp']);
+                        }
+                    }
+                    $wantRows = [];
+                    for ($r = 0; $r < $want->shape[0]; $r++) {
+                        $row = array_slice($want->data, $r * $width, $width);
+                        if ((int) $row[0] < $x->shape[0]) {
+                            $wantRows[] = $row;
+                        }
+                    }
+                    $same = count($got) === count($wantRows);
+                    $worst = 0.0;
+                    foreach ($wantRows as $k => $w) {
+                        if (!$same) {
+                            break;
+                        }
+                        $same = (int) $got[$k][0] === (int) $w[0] && (int) $got[$k][6] === (int) $w[6];
+                        for ($c = 1; $c < $width; $c++) {
+                            if ($c !== 6) {
+                                $worst = max($worst, abs($got[$k][$c] - $w[$c]));
+                            }
+                        }
+                    }
+                    $boxTol = (float) ($h['box_tolerance'] ?? 0.01);
+                    $report($same && $worst <= $boxTol, sprintf('%s: %d boxes after NMS (Python: %d), max diff %.2e (tolerance %.0e)', $label, count($got), count($wantRows), $worst, $boxTol));
+                    break;
+                case 'preprocess':
+                    if ($engine !== 'php') {
+                        break;   // the C++ side is covered by `neuralnet check`
+                    }
+                    $md = $model->metadata();
+                    $cfg = ($md['detection'] ?? $md['classify'])['preprocess'];
+                    [$x] = Image::preprocess(Image::load($dir . '/' . $h['image']), $cfg);
+                    $exp = $tv->tensor($h['expected'] ?? 'expected');
+                    $d = $maxDiff($x->data, $exp->data);
+                    $report($x->shape === $exp->shape && $d <= $tol, sprintf('%s: image -> [%s], max diff %.2e (tolerance %.0e)', $label, implode(', ', $x->shape), $d, $tol));
+                    break;
+                case 'ocr':
+                    $bad = 0;
+                    $images = array_slice($h['images'], 0, $engine === 'php' ? max(2, $limit) : PHP_INT_MAX);
+                    foreach ($images as $i => $file) {
+                        $r = $model->readText($dir . '/' . $file);
+                        if ($r['text'] !== $h['expected_texts'][$i] || abs($r['confidence'] - $h['expected_confidence'][$i]) > (float) ($h['confidence_tolerance'] ?? 1e-3) + 1e-4) {
+                            $bad++;
+                            echo "        read \"{$r['text']}\" ({$r['confidence']}), expected \"{$h['expected_texts'][$i]}\" ({$h['expected_confidence'][$i]})\n";
+                        }
+                    }
+                    $report($bad === 0, "$label: " . count($images) . " images, $bad texts differ from Python");
+                    break;
+            }
+        }
+        printf("        (%.1f s)\n", microtime(true) - $t0);
+    }
+}
+
+// Both engines must give the same answers through the public API.
+if (count($engines) === 2) {
+    echo "engines agree\n";
+    NeuralNet::setModelDir(Zoo::modelDir());
+    $dir = Zoo::modelDir();
+    $answers = [];
+    foreach ($engines as $engine) {
+        NeuralNet::useEngine($engine);
+        $a = [];
+        if (!$only || in_array('spam', $only, true)) {
+            $a['spam'] = NeuralNet::spam()->score(['WINNER! You have won a 1000 cash prize. Call 09061701461 to claim now', 'see you at lunch']);
+        }
+        if (!$only || in_array('lang_id', $only, true)) {
+            $a['language'] = NeuralNet::language()->scores('Wo ist der Bahnhof?', 3);
+        }
+        if (!$only || in_array('blazeface', $only, true)) {
+            $a['faces'] = array_map(static fn ($d) => $d->toArray(), NeuralNet::faces()->detect("$dir/blazeface_astronaut.png"));
+        }
+        if (!$only || in_array('doodle', $only, true)) {
+            $a['doodle'] = NeuralNet::doodle()->guess("$dir/doodle_sample.png");
+        }
+        if (!$only || in_array('photo_quality', $only, true)) {
+            $a['photo'] = NeuralNet::photoQuality()->scores("$dir/photo_quality_coffee.png");
+        }
+        if (!$only || in_array('ocr_line', $only, true)) {
+            $a['ocr'] = NeuralNet::ocr()->read("$dir/ocr_line_sample_1.png");
+        }
+        $answers[$engine] = $a;
+    }
+    $close = static function ($x, $y) use (&$close): bool {
+        if (is_array($x) && is_array($y)) {
+            if (array_keys($x) !== array_keys($y)) {
+                return false;
+            }
+            foreach ($x as $k => $v) {
+                if (!$close($v, $y[$k])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return is_float($x) || is_float($y) ? abs((float) $x - (float) $y) <= 0.15 + 1e-3 * abs((float) $x) : $x === $y;
+    };
+    foreach ($answers['cpp'] as $task => $v) {
+        $report($close($v, $answers['php'][$task]), "$task: " . json_encode($v, JSON_UNESCAPED_UNICODE));
+    }
+}
+
+echo $failures === 0 ? "\nPASSED\n" : "\nFAILED: $failures check(s)\n";
+exit($failures === 0 ? 0 : 1);

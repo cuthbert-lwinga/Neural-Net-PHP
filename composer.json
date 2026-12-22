@@ -1,0 +1,28 @@
+{
+    "name": "cuthbert-lwinga/neural-net-php",
+    "description": "Pretrained neural networks in plain PHP: toxicity, spam, language, embeddings, faces, OCR and more. Optional C++ turbo through FFI, no extension to compile.",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": ["neural network", "machine learning", "ai", "embeddings", "toxicity", "spam", "ocr", "face detection", "bert", "ffi"],
+    "homepage": "https://github.com/cuthbert-lwinga/Neural-Net-PHP",
+    "authors": [
+        {"name": "Cuthbert Lwinga", "homepage": "https://github.com/cuthbert-lwinga"}
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "suggest": {
+        "ext-ffi": "C++ turbo: 10-50x faster (ships with PHP, enable it in php.ini)",
+        "ext-gd": "JPEG/WebP/GIF images (PNG works without it)",
+        "ext-curl": "model downloads (falls back to allow_url_fopen)",
+        "ext-opcache": "turn on the JIT for a ~5x faster pure-PHP engine"
+    },
+    "autoload": {
+        "psr-4": {"NeuralNetPHP\\": "php/src/"}
+    },
+    "bin": ["php/bin/neuralnet"],
+    "scripts": {
+        "test": "php -d memory_limit=2G -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php --small"
+    },
+    "config": {"sort-packages": true}
+}

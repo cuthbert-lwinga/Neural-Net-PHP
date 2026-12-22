@@ -7,3 +7,4 @@ kaggle/kernel_zoo/
 *.nnp.tmp
 .DS_Store
 __pycache__/
+php/lib/

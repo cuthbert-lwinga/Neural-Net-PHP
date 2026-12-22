@@ -47,7 +47,7 @@ from torch.fx.passes.shape_prop import ShapeProp
 
 from nnp_format import write_file
 
-PRODUCER = "neuralnet export_pytorch 0.4.0 (torch %s)" % torch.__version__
+PRODUCER = "neuralnet export_pytorch 0.5.0 (torch %s)" % torch.__version__
 
 
 # ---------------------------------------------------------------- helper modules for training

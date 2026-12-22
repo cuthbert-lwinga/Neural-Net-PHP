@@ -46,7 +46,7 @@ PIC_OBJS := $(LIB_SRCS:src/%.cpp=$(OUT)/pic/src/%.o)
 LIB      := $(OUT)/libneuralnet.a
 BINS     := $(OUT)/neuralnet $(OUT)/spiral $(OUT)/tests
 
-.PHONY: all test interop clean help eigen-check shared
+.PHONY: all test interop clean help eigen-check shared php-turbo php-test
 all: $(BINS)
 
 $(OUT)/obj/%.o: %.cpp | eigen-check
@@ -62,6 +62,15 @@ shared: $(SHARED)
 
 $(SHARED): $(PIC_OBJS)
 	$(CXX) $^ -o $@ $(SHARED_LDFLAGS) $(LDFLAGS)
+
+# Builds the shared library and puts it where the PHP package looks for it (php/lib/<platform>/).
+php-turbo: $(SHARED)
+	@platform=$$(php -r 'require "php/autoload.php"; echo NeuralNetPHP\Turbo::platform();') && \
+	mkdir -p php/lib/$$platform && cp $(SHARED) php/lib/$$platform/ && echo "turbo installed: php/lib/$$platform/$(notdir $(SHARED))"
+
+# PHP tests on both engines (models from NEURALNET_MODELS, downloaded if missing).
+php-test: php-turbo
+	php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php
 
 $(LIB): $(LIB_OBJS)
 	ar rcs $@ $^
@@ -94,6 +103,8 @@ help:
 	@echo "make test         run the C++ tests and the Python interop tests"
 	@echo "make NATIVE=0     portable binary"
 	@echo "make shared       shared library for PHP FFI"
+	@echo "make php-turbo    build it and install it into php/lib/ for the PHP package"
+	@echo "make php-test     PHP tests on both engines"
 	@echo "make BUILD=debug  debug build with sanitizers"
 
 -include $(shell find build -name '*.d' 2>/dev/null)

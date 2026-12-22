@@ -1,0 +1,101 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * neuralnet: Neural-Net-PHP's command line.
+ *
+ *   vendor/bin/neuralnet download [model ...]   download models now (all if none named)
+ *   vendor/bin/neuralnet models                 list the pretrained models
+ *   vendor/bin/neuralnet turbo                  download the C++ turbo for this machine
+ *   vendor/bin/neuralnet engine                 which engine runs, and why
+ *   vendor/bin/neuralnet info <file.nnp>        what's inside a model file
+ */
+
+foreach ([__DIR__ . '/../../../autoload.php', __DIR__ . '/../../vendor/autoload.php', __DIR__ . '/../autoload.php'] as $a) {
+    if (is_file($a)) {
+        require $a;
+        break;
+    }
+}
+
+use NeuralNetPHP\Model;
+use NeuralNetPHP\NeuralNet;
+use NeuralNetPHP\NeuralNetException;
+use NeuralNetPHP\Turbo;
+use NeuralNetPHP\Zoo;
+
+$cmd = $argv[1] ?? 'help';
+$args = array_slice($argv, 2);
+$mb = static fn (int $bytes) => sprintf('%.1f MB', $bytes / 1048576);
+
+try {
+    switch ($cmd) {
+        case 'models':
+            foreach (Zoo::models() as $name => $m) {
+                $have = is_file(Zoo::modelDir() . '/' . $m['file']) ? 'downloaded' : '';
+                printf("  %-14s %9s  %-10s %s\n", $name, $mb((int) $m['size']), $have, $m['title'] ?? '');
+            }
+            echo "\nfolder: " . Zoo::modelDir() . "\n";
+            break;
+
+        case 'download':
+            $names = $args ?: array_keys(Zoo::models());
+            foreach ($names as $name) {
+                $m = Zoo::entry($name);
+                $dest = Zoo::modelDir() . '/' . $m['file'];
+                echo "$name ({$mb((int) $m['size'])})";
+                Zoo::download($m['url'], $dest, $m['sha256'], (int) $m['size'], static function (int $done, int $total): void {
+                    static $last = -1;
+                    $pct = $total ? intdiv($done * 100, $total) : 0;
+                    if ($pct !== $last && $pct % 10 === 0) {
+                        echo " $pct%";
+                        $last = $pct;
+                    }
+                });
+                echo " ok\n";
+            }
+            echo 'saved in ' . Zoo::modelDir() . "\n";
+            break;
+
+        case 'turbo':
+            echo 'platform: ' . Turbo::platform() . "\n";
+            $path = Zoo::downloadTurbo();
+            echo "installed: $path\n";
+            echo Turbo::available() ? "turbo is on\n" : 'turbo is still off: ' . Turbo::reason() . "\n";
+            break;
+
+        case 'engine':
+            $i = NeuralNet::engineInfo();
+            echo "engine:   {$i['engine']}" . ($i['engine'] === 'cpp' ? " (C++ turbo)\n" : " (pure PHP)\n");
+            echo "platform: {$i['platform']}\n";
+            echo 'library:  ' . ($i['library'] ?? '-') . "\n";
+            if ($i['reason'] !== '') {
+                echo "turbo:    off, {$i['reason']}\n";
+            }
+            echo 'JIT:      ' . ($i['jit'] ? 'on' : 'off (pure PHP runs ~5x faster with opcache.jit=tracing)') . "\n";
+            echo 'models:   ' . Zoo::modelDir() . "\n";
+            break;
+
+        case 'info':
+            if (!$args) {
+                throw new NeuralNetException('usage: neuralnet info <file.nnp>');
+            }
+            $m = Model::load($args[0]);
+            echo json_encode(['engine' => $m->engine()] + $m->info(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+            break;
+
+        default:
+            echo 'Neural-Net-PHP ' . NeuralNet::VERSION . "\n\n"
+                . "  neuralnet models                 list the pretrained models\n"
+                . "  neuralnet download [model ...]   download models now (all if none named)\n"
+                . "  neuralnet turbo                  download the C++ turbo for this machine\n"
+                . "  neuralnet engine                 which engine runs, and why\n"
+                . "  neuralnet info <file.nnp>        what's inside a model file\n\n"
+                . 'Models go to NEURALNET_MODELS (now: ' . Zoo::modelDir() . ")\n";
+    }
+} catch (\Throwable $e) {
+    fwrite(STDERR, 'neuralnet: ' . $e->getMessage() . "\n");
+    exit(1);
+}

@@ -1,0 +1,6 @@
+{
+ "format": "neuralnet-turbo",
+ "version": "0.5.0",
+ "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/turbo-v0.5.0/",
+ "builds": {}
+}
