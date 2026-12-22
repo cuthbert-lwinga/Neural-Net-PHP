@@ -125,7 +125,55 @@ $e->search('high protein breakfast', ['greek yogurt with nuts', 'chocolate cake'
 // ['scrambled eggs' => 0.4957, 'greek yogurt with nuts' => 0.3529]
 
 $vector = $e->embed('grilled chicken');        // 384 floats, unit length: store it, compare with a dot product
+
+// Find repeated questions, copy-paste spam, duplicate listings (compares every pair: a few thousand texts per call)
+$e->duplicates(['a' => 'How do I reset my password?', 'b' => 'how can I reset my password', 'c' => 'What time is it?']);
+// [['a', 'b', 0.985]]
 ```
+
+Embeddings are best at **meaning** ("protein breakfast" finds eggs) and weaker at exact details:
+brands, "diet / no sugar", numbers. For product search, find candidates by keyword first, then
+re-rank them by meaning.
+
+**A small search index**, saved to one file, for FAQs, help articles or product descriptions:
+
+```php
+$index = NeuralNet::embeddings()->index();
+$index->addMany(['faq-1' => 'How do I reset my password?', 'faq-2' => 'Where can I download my invoice?']);
+$index->add('faq-3', 'Can I change my email address?', ['url' => '/help/email']);   // optional payload
+$index->save('faq.idx');
+
+$index = NeuralNetPHP\VectorIndex::open('faq.idx', NeuralNet::embeddings());
+$index->search('forgot my login', 3);                  // ['faq-1' => 0.62, ...]
+$index->searchWithPayload('update my e-mail', 1);      // [['id' => 'faq-3', 'score' => 0.62, 'payload' => ['url' => '/help/email']]]
+```
+
+It compares every item, which is instant up to tens of thousands of items with the turbo. For
+millions, use a real vector database.
+
+### Tag anything, no training 🏷️
+
+Describe your tags in a few words, and each text gets the closest one by meaning:
+
+```php
+$tagger = NeuralNet::tagger([
+    'billing' => 'a question about payment, charges, invoices or my credit card',
+    'bug'     => 'the app is broken, crashes, shows an error or does not work',
+    'refund'  => 'I want my money back or to cancel and get a refund',
+    'account' => 'trouble logging in, password reset or changing my email',
+]);
+
+$tagger->tag('app keeps closing when I open the camera');
+// ['tag' => 'bug', 'score' => 0.4784, 'runner_up' => 'account', 'margin' => 0.3493, 'unsure' => false]
+$tagger->tag('hello');                       // ['tag' => 'account', ..., 'unsure' => true]
+$tagger->tagMany($tickets);                  // faster for many texts
+```
+
+"app keeps closing" shares no words with "crashes, broken, error", yet it lands on **bug**. Scores
+are similarities, not probabilities: `unsure` is true when the top two are close or nothing fits
+well, so send those to a human. The descriptions matter: "payment, charges, invoices" works better
+than just "billing". With hundreds of labelled examples, a trained classifier will beat this; the
+tagger is what works today with zero data. `NeuralNet::tagger($labels, 'bge')` uses the bigger model.
 
 ### Images 📷
 
@@ -143,6 +191,13 @@ NeuralNet::ocr()->read('label.png');                       // 'Protein 12.5g'
 NeuralNet::ocr()->readWithConfidence('label.png');         // ['text' => 'Protein 12.5g', 'confidence' => 0.9804]
 NeuralNet::photoQuality()->check($_FILES['photo']['tmp_name']);   // 'good', 'blurry', 'too_dark' or 'overexposed'
 NeuralNet::doodle()->guess('drawing.png');                 // ['apple' => 0.9013, 'eye' => 0.0085, 'cake' => 0.008]
+```
+
+**Blur faces for privacy, crop thumbnails around faces** (these two need GD):
+
+```php
+imagejpeg(NeuralNet::faces()->blur('selfie.jpg'), 'anonymous.jpg');               // or blur($img, 'pixelate')
+imagejpeg(NeuralNet::faces()->smartCrop('profile.jpg', 200, 200), 'thumb.jpg');   // centred on the faces, not the middle
 ```
 
 BlazeFace is made for selfie distance (the front camera); faces far away in a group photo need a

@@ -244,5 +244,59 @@ if (count($engines) === 2) {
     }
 }
 
+// Helpers built on the models: tagger, duplicates, vector index, face blur / smart crop.
+$want = static fn (string $m) => !($small && in_array($m, $big, true)) && (!$only || in_array($m, $only, true));
+NeuralNet::setModelDir(Zoo::modelDir());
+NeuralNet::useEngine($engines[0]);
+if ($want('minilm_l6')) {
+    echo "helpers [{$engines[0]}]\n";
+    $t = NeuralNet::tagger([
+        'billing' => 'a question about payment, charges, invoices or my credit card',
+        'bug' => 'the app is broken, crashes, shows an error or does not work',
+        'refund' => 'I want my money back or to cancel and get a refund',
+        'account' => 'trouble logging in, password reset or changing my email',
+    ]);
+    $tags = array_column($t->tagMany(['you charged me twice this month??', 'app keeps closing when I open the camera',
+        'I forgot my password and the reset email never came', 'please cancel my subscription and return the money']), 'tag');
+    $report($tags === ['billing', 'bug', 'account', 'refund'] && $t->tag('hello')['unsure'], 'tagger: 4 tickets tagged right, "hello" unsure');
+    $d = NeuralNet::embeddings()->duplicates(['a' => 'How do I reset my password?', 'b' => 'how can I reset my password', 'c' => 'What time is it?'], 0.9);
+    $report(count($d) === 1 && $d[0][0] === 'a' && $d[0][1] === 'b', 'duplicates: finds the one repeated question');
+    $ix = NeuralNet::embeddings()->index();
+    $ix->addMany(['pw' => 'How do I reset my password?', 'inv' => 'Where can I download my invoice?']);
+    $ix->add('mail', 'Can I change my email address?', ['url' => '/help/email']);
+    $file = tempnam(sys_get_temp_dir(), 'nnvi');
+    $ix->save($file);
+    $ix2 = \NeuralNetPHP\VectorIndex::open($file, NeuralNet::embeddings());
+    @unlink($file);
+    $hit = $ix2->searchWithPayload('update my e-mail', 1)[0] ?? [];
+    $report($ix2->count() === 3 && array_key_first($ix2->search('forgot my login', 1)) === 'pw' && ($hit['payload']['url'] ?? '') === '/help/email',
+        'vector index: save, open, search, payloads');
+}
+if ($want('blazeface') && extension_loaded('gd')) {
+    $dir = Zoo::modelDir();
+    $faces = NeuralNet::faces();
+    $orig = imagecreatefrompng("$dir/blazeface_astronaut.png");
+    $blurred = $faces->blur($orig);
+    $box = $faces->detect($orig)[0]->box;
+    // Detail = mean difference between neighbouring pixels inside the face box (edges, eyes, mouth).
+    $detail = static function (\GdImage $im) use ($box): float {
+        $sum = 0;
+        $n = 0;
+        for ($y = (int) $box[1]; $y < (int) $box[3]; $y++) {
+            for ($x = (int) $box[0]; $x < (int) $box[2] - 1; $x++) {
+                $sum += abs((imagecolorat($im, $x, $y) >> 8 & 255) - (imagecolorat($im, $x + 1, $y) >> 8 & 255));
+                $n++;
+            }
+        }
+        return $sum / max(1, $n);
+    };
+    $before = $detail($orig);
+    $after = $detail($blurred);
+    $report($after < 0.5 * $before && imagecolorat($blurred, 5, 500) === imagecolorat($orig, 5, 500),
+        sprintf('faces: blur removes %d%% of the face detail, rest of the image untouched', 100 - (int) round(100 * $after / $before)));
+    $crop = $faces->smartCrop($orig, 200, 300);
+    $report(imagesx($crop) === 200 && imagesy($crop) === 300 && count($faces->detect($crop)) === 1, 'faces: smart crop keeps the face in frame');
+}
+
 echo $failures === 0 ? "\nPASSED\n" : "\nFAILED: $failures check(s)\n";
 exit($failures === 0 ? 0 : 1);

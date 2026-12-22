@@ -12,6 +12,7 @@ use NeuralNetPHP\Tasks\Language;
 use NeuralNetPHP\Tasks\Ocr;
 use NeuralNetPHP\Tasks\PhotoQuality;
 use NeuralNetPHP\Tasks\Spam;
+use NeuralNetPHP\Tasks\Tagger;
 use NeuralNetPHP\Tasks\Toxicity;
 
 /**
@@ -61,6 +62,20 @@ final class NeuralNet
             default => throw new NeuralNetException("embeddings: unknown model \"$which\" (minilm, bge)"),
         };
         return new Embeddings(self::model($name));
+    }
+
+    /**
+     * Sorts texts into your own tags without training: describe each tag in a few words.
+     *
+     * @param array<string, string>|string[] $labels tag => description (or a plain list of tags)
+     * @param string $which embeddings model: 'minilm' or 'bge'
+     */
+    public static function tagger(array $labels, string $which = 'minilm'): Tagger
+    {
+        // The two models score on different scales: BGE bunches everything between ~0.45 and 0.85,
+        // MiniLM spreads it from ~0 to 0.8, so the "unsure" cut-offs differ.
+        $bge = str_starts_with($which, 'bge');
+        return new Tagger(self::embeddings($which), $labels, $bge ? 0.02 : 0.05, $bge ? 0.55 : 0.2);
     }
 
     public static function faces(): Faces

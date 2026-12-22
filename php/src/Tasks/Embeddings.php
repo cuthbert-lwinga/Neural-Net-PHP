@@ -26,6 +26,15 @@ final class Embeddings
      */
     public function embed(string|array $text): array
     {
+        if (is_array($text) && count($text) > 32) {   // long lists: batches, so padding stays short
+            $out = [];
+            foreach (array_chunk(array_values($text), 32) as $chunk) {
+                foreach ($this->model->text($chunk) as $v) {
+                    $out[] = $v;
+                }
+            }
+            return $out;
+        }
         return $this->model->text($text);
     }
 
@@ -61,6 +70,43 @@ final class Embeddings
         }
         arsort($scores);
         return array_slice($scores, 0, max(1, $top), true);
+    }
+
+    /**
+     * Pairs of texts that mean (nearly) the same thing: repeated questions, copy-paste spam, duplicate
+     * listings. Compares every pair, so keep it to a few thousand texts per call.
+     *
+     * @param string[] $texts
+     * @param float $threshold 0.9 = near-identical wording; 0.8 = same meaning, different words (MiniLM)
+     * @return array<int, array{0: int|string, 1: int|string, 2: float}> [key a, key b, similarity], most similar first
+     */
+    public function duplicates(array $texts, float $threshold = 0.9): array
+    {
+        $keys = array_keys($texts);
+        $vecs = [];
+        foreach (array_chunk(array_values($texts), 32) as $chunk) {
+            foreach ($this->model->text($chunk) as $v) {
+                $vecs[] = $v;
+            }
+        }
+        $pairs = [];
+        $n = count($vecs);
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = $i + 1; $j < $n; $j++) {
+                $s = self::dot($vecs[$i], $vecs[$j]);
+                if ($s >= $threshold) {
+                    $pairs[] = [$keys[$i], $keys[$j], round($s, 4)];
+                }
+            }
+        }
+        usort($pairs, static fn ($a, $b) => $b[2] <=> $a[2]);
+        return $pairs;
+    }
+
+    /** An empty semantic-search index using this model (see VectorIndex). */
+    public function index(): \NeuralNetPHP\VectorIndex
+    {
+        return new \NeuralNetPHP\VectorIndex($this);
     }
 
     /** Dot product (= cosine similarity for these unit vectors). */
