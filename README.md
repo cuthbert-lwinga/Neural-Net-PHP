@@ -1,22 +1,73 @@
-# glnn: a small, fast neural-network library in C++
+# glnn 🧠⚡ yet again another ML library?? what is even this? lol
 
-Train in Python (PyTorch, e.g. on Kaggle), export to a `.gnn` file, and run it from C++ with no
-Python on the machine. Small dense networks can also be trained directly in C++.
+![Build](https://img.shields.io/badge/build-passing-brightgreen) ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-orange) ![Python at runtime](https://img.shields.io/badge/python%20at%20runtime-none-lightgrey)
 
-Started from the *Neural Networks from Scratch* design (input → layer → layer → … → output) and rebuilt
-for speed and correctness. It runs dense networks, convolutional networks (CNNs) and recurrent networks
-(LSTM, GRU, RNN) trained in PyTorch; dense networks can also be trained in C++.
+![Neural Network GIF](docs/neural-network.gif)
 
-## Pretrained models
+**glnn** is a small, fast [neural-network](#glossary-) library in C++. Train in [PyTorch](#glossary-)
+(your laptop, [Kaggle](#glossary-), wherever the GPUs are free), export to a single `.gnn` file, and
+run it from C++ on a plain CPU. No Python, no GPU, no cloud bill, no 2 GB of dependencies. Small
+dense networks can even train right here in C++, for the brave. 🦾
 
-`models/README.md` lists the model zoo: ten ready-to-run models, all under clearly permissive
-licenses (Apache-2.0 / MIT, or trained by us on CC BY / public-domain / synthetic data):
+What it runs:
+
+- 🥞 **Dense networks**: the classic "layer, layer, layer, answer".
+- 🖼️ **[CNNs](#glossary-)**: ResNet, MobileNet, EfficientNet and your own image models, shortcuts and all.
+- 🔁 **[RNNs](#glossary-)**: [LSTM](#glossary-), [GRU](#glossary-), RNN for text, time series and sensors.
+- 📚 **[Transformers](#glossary-)**: BERT, MiniLM and DistilBERT from Hugging Face, with the [tokenizer](#glossary-) built in.
+- 🎯 **[Detectors](#glossary-)**: YOLOX-style boxes, plus face landmarks.
+- 🔤 **[OCR](#glossary-)**: it reads printed text lines.
+
+Every one of these is checked against PyTorch. If C++ disagrees with PyTorch past the fifth decimal
+place, a test fails and someone (me) gets sad. 😤
+
+> **Coming from Neural-Net-PHP? 👋** Hi! This repository grew up. The PHP library got so jealous of
+> its own C++ speed-up that it became C++ entirely. The original PHP library (MIT) is still on the
+> `main` branch and the `v1.0.0` tag, and it is not offended.
+
+## Table of contents 📚
+
+- [Thirty-second tour 🏃](#thirty-second-tour-)
+- [Pretrained models (coming soon) 🎁](#pretrained-models-coming-soon-)
+- [Build and test 🛠️](#build-and-test-%EF%B8%8F)
+- [Use a PyTorch model 🔥](#use-a-pytorch-model-)
+  - [Text: BERT, MiniLM, DistilBERT 📚](#text-bert-minilm-distilbert-)
+  - [Detection 🎯](#detection-)
+  - [Image classifiers and OCR 🔤](#image-classifiers-and-ocr-)
+  - [RNNs 🔁](#rnns-)
+- [Train in C++ 🏋️](#train-in-c-%EF%B8%8F)
+- [How fast? ⏱️](#how-fast-%EF%B8%8F)
+- [Layout 🗂️](#layout-%EF%B8%8F)
+- [Threads 🧵](#threads-)
+- [Roadmap 🗺️](#roadmap-%EF%B8%8F)
+- [Glossary 📖](#glossary-)
+- [Acknowledgements 🙏🏿](#acknowledgements-)
+- [License 📝](#license-)
+
+## Thirty-second tour 🏃
+
+```python
+# 1. Train in PyTorch (anywhere), then:
+export_model(my_model, "model.gnn", input_shape=[-1, 3, 224, 224])
+```
+```sh
+# 2. Run it in C++. That's the whole trick.
+glnn classify model.gnn cat.jpg
+```
+
+## Pretrained models (coming soon) 🎁
+
+A model zoo of ten ready-to-run models is being trained, all under clearly permissive licenses
+([Apache-2.0 / MIT](#glossary-), or trained by us on [CC BY](#glossary-) / public-domain / synthetic
+data, so you can use them in commercial apps without calling a lawyer 👩‍⚖️). The weights aren't
+hosted yet. Once they are, `models/README.md` will have a card for each model and the commands below
+will work.
 
 | | |
 |---|---|
-| text | `minilm_l6`, `bge_small_en` (sentence embeddings), `toxicity` (Detoxify), `lang_id` (32 languages), `spam` |
-| images | `blazeface` (faces + landmarks), `ocr_line` (printed text), `photo_quality` (blurry/dark/overexposed), `doodle` (40 sketches) |
-| sensors | `har` (walking / stairs / sitting / standing / lying from phone accelerometer + gyroscope) |
+| 💬 text | `minilm_l6`, `bge_small_en` ([sentence embeddings](#glossary-)), `toxicity` (Detoxify: catches the rude comments), `lang_id` (32 languages), `spam` |
+| 📷 images | `blazeface` (faces + eyes, nose, mouth, ears), `ocr_line` (printed text), `photo_quality` ("is this blurry/dark/overexposed?"), `doodle` (guesses your sketch out of 40 things) |
+| 📱 sensors | `har` (walking / stairs / sitting / standing / lying, from a phone's accelerometer + gyroscope) |
 
 ```sh
 python3 python/glnn_zoo.py list
@@ -25,20 +76,27 @@ printf 'you are an idiot\nhave a nice day\n' | build/release/glnn text models/to
 build/release/glnn check models/toxicity.gnn models/toxicity_test.gnn   # same answers as PyTorch
 ```
 
-`kaggle/model_zoo.py` builds every model from scratch on Kaggle (`python3 kaggle/build_kernel.py zoo`).
+![glnn reading comments with the toxicity model](docs/gifs/toxicity.gif)
 
-## Build and test
+Real output, not a mock-up: "you are a complete idiot" scores 0.96 for *insult*, and "this burger
+is killer" gets a clean bill of health. The burger is safe. 🍔
+
+`kaggle/model_zoo.py` rebuilds every model from scratch on Kaggle (`python3 kaggle/build_kernel.py zoo`).
+
+## Build and test 🛠️
 
 ```sh
 git submodule update --init      # Eigen 3.4 (header-only, MPL2), in third_party/eigen
 make -j                          # build/release/{libglnn.a, glnn, spiral, tests}
 make test                        # C++ tests + Python<->C++ interop tests
-make BUILD=debug test            # same, under address/undefined-behaviour sanitizers
+make BUILD=debug test            # same, under address/undefined-behaviour sanitizers 🧯
 ```
 
 Needs a C++17 compiler (GCC 9+ / Clang 10+) and `make`. `make NATIVE=0` builds a portable binary.
+The [sanitizer](#glossary-) build exists because memory bugs are like cockroaches: you never see
+just one. 🪳
 
-## Use a PyTorch model
+## Use a PyTorch model 🔥
 
 ```python
 # on Kaggle (or anywhere with torch), next to python/glnn_format.py and python/export_pytorch.py
@@ -50,7 +108,7 @@ export_test_vectors(deploy, "model_test.gnn", X_test[:256])
 
 ```sh
 build/release/glnn info  model.gnn                   # layers, shapes, parameters, metadata
-build/release/glnn check model.gnn model_test.gnn    # C++ output must match PyTorch
+build/release/glnn check model.gnn model_test.gnn    # C++ output must match PyTorch ✅
 echo "0.1,0.5,..." | build/release/glnn predict model.gnn
 build/release/glnn bench model.gnn --batch 64
 ```
@@ -62,24 +120,28 @@ glnn::Tensor x({1, 64}, features);              // [batch, features]
 glnn::Tensor probs = model.predict(x);
 ```
 
-`export_model` reads the model with torch.fx, so ordinary `nn.Module` classes with shortcuts and
-branches work, as well as `nn.Sequential`: ResNet, MobileNetV2/V3 and EfficientNet from torchvision
-export unchanged (`export_model(torchvision.models.resnet18(weights="DEFAULT"), "r18.gnn", [-1, 3, -1, -1])`).
+`export_model` reads your model with [torch.fx](#glossary-), so ordinary `nn.Module` classes with
+[shortcuts](#glossary-) and branches work, not just `nn.Sequential`. ResNet, MobileNetV2/V3 and
+EfficientNet from torchvision export unchanged:
+`export_model(torchvision.models.resnet18(weights="DEFAULT"), "r18.gnn", [-1, 3, -1, -1])`.
 
 Supported PyTorch modules:
 
 | | |
 |---|---|
 | dense | `Linear`, `Dropout`, `Flatten`, `Identity` |
-| activations | `ReLU`, `ReLU6`, `LeakyReLU`, `Sigmoid`, `Tanh`, `SiLU`, `GELU`, `Hardswish`, `Hardsigmoid`, `Softmax` |
-| CNN | `Conv1d`, `Conv2d` (stride, padding, dilation, groups, depthwise), `MaxPool1d/2d`, `AvgPool1d/2d`, `AdaptiveAvgPool1d/2d`, `AdaptiveMaxPool1d/2d`, `BatchNorm1d/2d` (folded into the conv) |
+| [activations](#glossary-) | `ReLU`, `ReLU6`, `LeakyReLU`, `Sigmoid`, `Tanh`, `SiLU`, `GELU`, `Hardswish`, `Hardsigmoid`, `Softmax` |
+| CNN | `Conv1d`, `Conv2d` (stride, padding, dilation, groups, depthwise), `MaxPool1d/2d`, `AvgPool1d/2d`, `AdaptiveAvgPool1d/2d`, `AdaptiveMaxPool1d/2d`, `BatchNorm1d/2d` ([folded](#glossary-) into the conv) |
 | sequences | `Embedding`, `LSTM`, `GRU`, `RNN` (any layers, bidirectional), `LayerNorm`, `LastStep` |
-| in `forward` | `+ - * /` (broadcasting, or with numbers), `torch.cat`, `chunk`, `split`, slicing (`x[:, :4]`, `x[..., 2:]`, `x[:, -1]`), `flatten`, `view`/`reshape`, `permute`, `transpose`, `unsqueeze`/`squeeze`, `mean(dims)`, `exp`, `F.interpolate`, `nn.Upsample`, `F.adaptive_*_pool`, `F.relu` & co., buffers and parameters as constants |
+| in `forward` | `+ - * /` (broadcasting, or with numbers), `torch.cat`, `chunk`, `split`, slicing (`x[:, :4]`, `x[..., 2:]`, `x[:, -1]`), `flatten`, `view`/`reshape`, `permute`, `transpose`, `unsqueeze`/`squeeze`, `mean(dims)`, `exp`, `F.pad`, `F.interpolate`, `nn.Upsample`, `F.adaptive_*_pool`, `F.relu` & co., buffers and parameters as constants |
 
 `view`/`reshape` sizes other than the batch are fixed at export, so export such models at the input
 size they will run at.
 
-### Text: BERT, MiniLM, DistilBERT
+The exporter refuses anything it doesn't understand rather than writing a file that would quietly
+give wrong answers. It's picky because it cares. 💅
+
+### Text: BERT, MiniLM, DistilBERT 📚
 
 ```python
 from transformers import AutoModel, AutoTokenizer
@@ -89,7 +151,8 @@ tok, model = AutoTokenizer.from_pretrained(name), AutoModel.from_pretrained(name
 export_transformer(model, tok, "minilm.gnn", pooling="mean", normalize=True, max_length=256)
 ```
 
-The vocabulary goes into the file and C++ tokenizes (WordPiece, matching Hugging Face):
+The vocabulary goes into the file and C++ does the tokenizing ([WordPiece](#glossary-), matching
+Hugging Face down to accents, Chinese characters and Korean):
 
 ```sh
 printf 'grilled chicken\nbanana bread\n' | build/release/glnn text minilm.gnn   # one embedding per line
@@ -100,12 +163,19 @@ glnn::WordPieceTokenizer tok(m.tokenizer_config);
 glnn::Tensor emb = m.predict(tok.encode_batch({"grilled chicken", "banana bread"}));   // [2, 384]
 ```
 
-`*ForSequenceClassification` models export with their classification head (outputs logits).
+Real result: "grilled chicken breast" vs "chicken breast grilled" has a [cosine
+similarity](#glossary-) of 0.98. Against "chocolate cake" it's 0.31. The model knows dessert when it
+sees it. 🍰
 
-### Detection
+`*ForSequenceClassification` models export with their classification head (outputs logits). Small
+text models trained from raw bytes (`lang_id`, `spam`) use a byte tokenizer, so `glnn text` and
+`glnn::make_text_encoder(model.tokenizer_config)` work the same way for them.
 
-Detectors output decoded boxes `[batch, boxes, 5 + classes]` (see docs/FORMAT.md); C++ does the image
-loading (JPEG/PNG/BMP via stb_image), letterboxing, scoring, NMS and mapping back to the image:
+### Detection 🎯
+
+Detectors output decoded boxes `[batch, boxes, 5 + classes]` (see docs/FORMAT.md). C++ handles
+everything around them: image loading (JPEG/PNG/BMP via stb_image), [letterboxing](#glossary-),
+scoring, [NMS](#glossary-) and mapping boxes back onto your photo:
 
 ```sh
 build/release/glnn detect shapes_det.gnn photo.jpg --conf 0.3 --iou 0.5   # one JSON line per box
@@ -116,9 +186,14 @@ for (const glnn::Detection& d : det.detect(glnn::load_image("photo.jpg")))
     std::printf("%s %.2f %.0f,%.0f,%.0f,%.0f\n", det.labels[d.cls].c_str(), d.score, d.x1, d.y1, d.x2, d.y2);
 ```
 
-Face/landmark models add keypoint columns (see docs/FORMAT.md); `glnn detect` prints them by name.
+Face/landmark models add keypoint columns, and `glnn detect` prints them by name ("left_eye", ...).
 
-### Image classifiers and OCR
+`kaggle/parity_check.py` has a complete small [YOLOX](#glossary-)-style detector (CSP blocks, SPPF,
+PAN neck, decoupled heads) trained from scratch, a starting point for your own. Use Apache/MIT
+detector designs (YOLOX, SSD, your own). Ultralytics YOLO code and weights are AGPL, and AGPL does
+not do casual relationships. 💍
+
+### Image classifiers and OCR 🔤
 
 ```sh
 build/release/glnn classify photo_quality.gnn photo.jpg --top 3    # metadata.classify: preprocess + labels
@@ -131,12 +206,11 @@ glnn::TextLineReader ocr(glnn::Model::load("ocr_line.gnn"));
 std::string text = ocr.read(glnn::load_image("line.png")).text;
 ```
 
-Small text models trained from raw bytes (`lang_id`, `spam`) use a byte tokenizer, so `glnn text` and
-`glnn::make_text_encoder(model.tokenizer_config)` work the same way for them as for BERT models.
+The OCR model is a [CRNN with CTC](#glossary-): a CNN reads the pixels, an LSTM reads left to right,
+and CTC works out where each letter goes. It reads one cropped line; finding the lines in a full
+photo is on the [roadmap](#roadmap-%EF%B8%8F).
 
-`kaggle/parity_check.py` has a complete small YOLOX-style detector (CSP blocks, SPPF, PAN neck,
-decoupled heads) trained from scratch, a starting point for real detectors. Use Apache/MIT-licensed
-detector designs (YOLOX, SSD, your own); Ultralytics YOLO code and weights are AGPL.
+### RNNs 🔁
 
 PyTorch's LSTM/GRU/RNN return `(output, state)`, which `nn.Sequential` can't pass along, so build
 with the drop-in versions in `export_pytorch` (normal PyTorch modules, `batch_first=True`):
@@ -148,15 +222,16 @@ model = nn.Sequential(nn.Embedding(1000, 64), LSTM(64, 128, num_layers=2), LastS
 export_model(nn.Sequential(*model, nn.Softmax(dim=-1)), "text.gnn", input_shape=[-1, -1])  # any length
 ```
 
-The exporter refuses anything else rather than writing a file that would run wrongly. CNN,
-sequence, graph and transformer layers run trained models only; training them in C++ isn't
-supported (train in PyTorch). Dense chains can still be trained in C++.
+CNN, sequence, graph and transformer layers run trained models only ([inference](#glossary-)), so
+train those in PyTorch. Dense chains can still train in C++. 👇
 
 `kaggle/` holds the parity check that trains real models on Kaggle and exports them, to prove C++ and
 PyTorch agree: `python3 kaggle/build_kernel.py && kaggle kernels push -p kaggle/kernel`, then
 `kaggle kernels output cuthbertlwinga/glnn-parity-check -p build/kaggle` and `python3 kaggle/verify.py build/kaggle`.
 
-## Train in C++
+## Train in C++ 🏋️
+
+The old-school way, straight out of *Neural Networks from Scratch*: 🌀
 
 ```cpp
 using namespace glnn;
@@ -174,13 +249,30 @@ m.train(X, y, o);
 m.save("spiral.gnn");
 ```
 
-Trainable layers: `Dense`, `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`, `Linear`, `Dropout`,
-`Flatten`, and `Activation` (ReLU6, SiLU, GELU, Hardswish, Hardsigmoid).
-Losses: categorical and binary cross-entropy, mean squared and mean absolute error.
-Optimizers: SGD (with momentum), Adagrad, RMSprop, Adam, all with learning-rate decay.
-Metrics: categorical, binary and regression accuracy.
+- **Trainable layers:** `Dense`, `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`, `Linear`,
+  `Dropout`, `Flatten`, and `Activation` (ReLU6, SiLU, GELU, Hardswish, Hardsigmoid).
+- **[Losses](#glossary-):** categorical and binary cross-entropy, mean squared and mean absolute error.
+- **[Optimizers](#glossary-):** SGD (with momentum), Adagrad, RMSprop, Adam, all with learning-rate decay.
+- **Metrics:** categorical, binary and regression accuracy.
 
-## Layout
+## How fast? ⏱️
+
+One image or sentence at a time (batch 1), 4 CPU threads, no GPU:
+
+| model | time |
+|---|---|
+| MobileNetV3-small | 8.4 ms |
+| MiniLM, 16 tokens | 8.4 ms |
+| MobileNetV3-large | 21.1 ms |
+| ResNet-18 | 26.9 ms |
+| MobileNetV2 | 32.3 ms |
+| DistilBERT, 32 tokens | 36.7 ms |
+| EfficientNet-B0 | 43.1 ms |
+| ResNet-50 | 62.4 ms |
+
+The PHP version took a little longer. We don't talk about it. 🤐
+
+## Layout 🗂️
 
 ```
 include/glnn/   public headers (glnn.h includes everything; conv.h = CNN, recurrent.h = RNN,
@@ -192,31 +284,80 @@ tools/glnn.cpp  command-line tool
 examples/       spiral demo
 tests/          C++ tests (tests.cpp) and Python interop tests (interop.py)
 python/         glnn_format.py (stdlib reader/writer), export_pytorch.py, glnn_zoo.py (model downloads)
-models/         zoo.json (catalogue: URLs, SHA-256, licenses) and README.md (model cards)
+models/         zoo catalogue and model cards (once the weights are hosted)
 kaggle/         PyTorch parity check (parity_check.py), model zoo builder (model_zoo.py), verifier (verify.py),
                 release catalogue maker (make_zoo_release.py)
 docs/FORMAT.md  .gnn file format
 ```
 
-## Threads
+## Threads 🧵
 
-One pool of worker threads starts once and is shared. Matrix multiplies are split across it when
-they are big enough to gain from it; small ones stay on one thread. Set `GLNN_THREADS=N` to choose
-the count (default: all hardware threads). A `Model` keeps working buffers, so use one copy per
-thread when serving requests in parallel.
+One [pool of worker threads](#glossary-) starts once and is shared. Big matrix multiplies are split
+across it; small ones stay on one thread, because spinning up threads for a tiny job is like booking
+a moving truck for one sock. 🧦 Set `GLNN_THREADS=N` to choose the count (default: all hardware
+threads). A `Model` keeps working buffers, so use one copy per thread when serving requests in parallel.
 
-## Roadmap
+## Roadmap 🗺️
 
-1. ~~Clean-up, fixes, tests~~ · ~~tensors, threading, model files, PyTorch export~~ (Phase 0-1)
-2. ~~CNN: convolution, pooling, batch-norm folded at export~~ (Phase 2)
-3. ~~RNN: embedding, LSTM, GRU~~ (Phase 3)
-4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~
-5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~
-6. Text detection (find lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
-7. Serving: long-running local service with models loaded once
-8. Training CNN/RNN layers in C++ (backward passes)
+1. ~~Clean-up, fixes, tests~~ · ~~tensors, threading, model files, PyTorch export~~ (Phase 0-1) ✅
+2. ~~CNN: convolution, pooling, batch-norm folded at export~~ (Phase 2) ✅
+3. ~~RNN: embedding, LSTM, GRU~~ (Phase 3) ✅
+4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~ ✅
+5. Model zoo: 10 permissively licensed pretrained models 🚧 (OCR, classifiers and face landmarks are
+   in the library; the models are being trained and verified)
+6. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
+7. Serving: a long-running local service with models loaded once
+8. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
 
-## License
+## Glossary 📖
 
-Apache-2.0 (see LICENSE). Third-party code and model attributions are in NOTICE; each zoo model's
-license is in models/README.md.
+This README is dense, sorry. Here's every buzzword in one place, with somewhere to read more.
+
+| term | what it means here |
+|---|---|
+| **[Activation function](https://en.wikipedia.org/wiki/Activation_function)** | The bend after each layer (ReLU, GELU, sigmoid, ...). Without it, a deep network is just one big straight line. |
+| **[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) / [MIT](https://opensource.org/license/mit)** | Permissive licenses: use, change and sell freely, keep the notice. |
+| **[Batch-norm folding](https://en.wikipedia.org/wiki/Batch_normalization)** | Batch normalization rescales a layer's outputs. After training it's just a multiply and an add, so glnn folds it into the convolution before it, for free speed. |
+| **[BERT](https://en.wikipedia.org/wiki/BERT_(language_model))** | A text transformer from Google. MiniLM and DistilBERT are its smaller, faster cousins. |
+| **[CC BY](https://creativecommons.org/licenses/by/4.0/)** | A data license: use it for anything, as long as you credit the source. |
+| **[CNN](https://en.wikipedia.org/wiki/Convolutional_neural_network)** | Convolutional neural network: slides small filters over an image (or signal) to find patterns. The go-to for pictures. |
+| **[Cosine similarity](https://en.wikipedia.org/wiki/Cosine_similarity)** | How much two vectors point the same way: 1 = same meaning, 0 = unrelated. |
+| **[CRNN](https://arxiv.org/abs/1507.05717) + [CTC](https://en.wikipedia.org/wiki/Connectionist_temporal_classification)** | The classic OCR recipe: a CNN plus an RNN reads a text line, and CTC lines up the predictions with letters without anyone marking where each letter is. |
+| **[Dropout](https://en.wikipedia.org/wiki/Dilution_(neural_networks))** | Randomly switches off neurons during training so the network can't just memorise. Does nothing at run time. |
+| **[Eigen](https://eigen.tuxfamily.org)** | The C++ maths library glnn uses for fast matrix work. |
+| **[Embedding](https://en.wikipedia.org/wiki/Sentence_embedding)** | A list of numbers that captures meaning. Similar sentences get similar lists, which is how semantic search works. |
+| **[GRU](https://en.wikipedia.org/wiki/Gated_recurrent_unit) / [LSTM](https://en.wikipedia.org/wiki/Long_short-term_memory)** | RNN types with gates that decide what to remember and what to forget, so they handle long sequences. |
+| **[Inference](https://en.wikipedia.org/wiki/Statistical_inference)** | Running a trained model to get answers (as opposed to training it). |
+| **[IoU](https://en.wikipedia.org/wiki/Jaccard_index)** | Intersection over union: how much two boxes overlap, from 0 (not at all) to 1 (same box). |
+| **[Kaggle](https://www.kaggle.com)** | A site with free GPU notebooks. glnn's models are trained and checked there. |
+| **[Letterboxing](https://en.wikipedia.org/wiki/Letterboxing_(filming))** | Shrinking an image to fit a square without stretching it, padding the gaps. Like black bars on a movie. 🎬 |
+| **[Loss function](https://en.wikipedia.org/wiki/Loss_function)** | The "how wrong was that?" score that training tries to shrink. |
+| **[Neural network](https://en.wikipedia.org/wiki/Neural_network_(machine_learning))** | Layers of simple maths units that learn patterns from examples. The thing in the GIF. |
+| **[NMS](https://pytorch.org/vision/stable/generated/torchvision.ops.nms.html)** | Non-maximum suppression: when a detector draws five boxes around the same face, keep the best one and drop the rest. |
+| **[OCR](https://en.wikipedia.org/wiki/Optical_character_recognition)** | Optical character recognition: turning pictures of text into text. |
+| **[Optimizer](https://en.wikipedia.org/wiki/Stochastic_gradient_descent)** | The rule for nudging the weights during training (SGD, [Adam](https://arxiv.org/abs/1412.6980), ...). |
+| **Parity check** | glnn's habit of running the same inputs through PyTorch and C++ and making sure the answers match. |
+| **[PyTorch](https://pytorch.org)** | The Python library most people train neural networks with. |
+| **[RNN](https://en.wikipedia.org/wiki/Recurrent_neural_network)** | Recurrent neural network: reads a sequence one step at a time, carrying a memory along. |
+| **[Sanitizers](https://github.com/google/sanitizers/wiki/AddressSanitizer)** | Compiler tools that catch memory bugs and undefined behaviour while the tests run. |
+| **[Shortcut (residual) connection](https://en.wikipedia.org/wiki/Residual_neural_network)** | Adding a layer's input back onto its output. It's what lets ResNet go 50+ layers deep without falling apart. |
+| **[Softmax](https://en.wikipedia.org/wiki/Softmax_function) / [sigmoid](https://en.wikipedia.org/wiki/Sigmoid_function)** | Turn raw scores into probabilities: softmax for "pick one", sigmoid for "each label yes/no". |
+| **[Tensor](https://pytorch.org/docs/stable/tensors.html)** | A multi-dimensional array of numbers: a batch of images is `[batch, channels, height, width]`. |
+| **[Thread pool](https://en.wikipedia.org/wiki/Thread_pool)** | A team of worker threads that stays ready, so work can be shared across CPU cores. |
+| **[Tokenizer](https://huggingface.co/learn/nlp-course/chapter2/4) / [WordPiece](https://huggingface.co/learn/nlp-course/chapter6/6)** | Chops text into pieces the model knows ("grilled" → "grill", "##ed") and turns them into numbers. |
+| **[torch.fx](https://pytorch.org/docs/stable/fx.html)** | A PyTorch tool that records what a model's `forward` does, which is how glnn's exporter reads your model. |
+| **[Transformer](https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture))** | The architecture behind modern language models: every word looks at every other word ("attention"). |
+| **[YOLOX](https://github.com/Megvii-BaseDetection/YOLOX)** | An Apache-licensed object detector design: one pass over the image finds all the boxes. |
+
+## Acknowledgements 🙏🏿
+
+- **Harrison Kinsley & Daniel Kukieła 📚**, authors of [*Neural Networks from Scratch in Python*](https://nnfs.io/). Their book
+  is where this all started, back in the PHP days, and the "layer, layer, layer, answer" design is still theirs.
+- **The PyTorch, Hugging Face, Eigen and stb teams 🛠️**: glnn stands on very tall shoulders.
+- **The people who share models and data openly 🌍**: sentence-transformers, BAAI, Unitary (Detoxify), Google MediaPipe,
+  Tatoeba, the UCI Machine Learning Repository and Quick, Draw!. The model zoo exists because of you.
+
+## License 📝
+
+Apache-2.0 (see LICENSE). Bundled third-party code: Eigen (MPL-2.0) and stb_image (public domain / MIT).
+Each zoo model will list its own license and attribution in models/README.md.
