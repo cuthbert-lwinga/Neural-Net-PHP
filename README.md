@@ -188,8 +188,13 @@ for (const glnn::Detection& d : det.detect(glnn::load_image("photo.jpg")))
 
 Face/landmark models add keypoint columns, and `glnn detect` prints them by name ("left_eye", ...).
 
-`kaggle/parity_check.py` has a complete small [YOLOX](#glossary-)-style detector (CSP blocks, SPPF,
-PAN neck, decoupled heads) trained from scratch, a starting point for your own. Use Apache/MIT
+![glnn running a YOLOX-style detector on every frame](docs/gifs/yolo.gif)
+
+That's a small [YOLOX](#glossary-)-style detector (CSP blocks, SPPF, PAN neck, decoupled heads) trained
+from scratch in `kaggle/parity_check.py`, running in glnn on every frame. It only knows circles,
+squares and triangles because that's all we taught it. Your own labels (cats 🐈, parts, potholes,
+pizzas 🍕) are a dataset and a Kaggle notebook away. Fun fact: it learned that backgrounds are always a
+bit grainy, so on smooth backgrounds it starts seeing squares everywhere. Training data matters! Use Apache/MIT
 detector designs (YOLOX, SSD, your own). Ultralytics YOLO code and weights are AGPL, and AGPL does
 not do casual relationships. 💍
 

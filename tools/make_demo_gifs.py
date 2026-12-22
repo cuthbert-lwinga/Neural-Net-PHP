@@ -33,9 +33,9 @@ def run_json_lines(cmd, stdin=None):
     return [json.loads(line) for line in out.stdout.splitlines() if line.startswith("{")], out.stderr
 
 
-def save_gif(frames, path, ms, hold_last=1500):
+def save_gif(frames, path, ms, hold_last=1500, colors=128):
     durations = [ms] * (len(frames) - 1) + [hold_last]
-    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=128) for f in frames]
+    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=colors) for f in frames]
     pal[0].save(path, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=True, disposal=2)
     print("wrote %s (%d frames, %.0f KB)" % (path, len(frames), os.path.getsize(path) / 1024))
 
@@ -216,13 +216,97 @@ def toxicity_gif(glnn, models, out):
     save_gif(frames, os.path.join(out, "toxicity.gif"), 60, hold_last=2500)
 
 
+# ------------------------------------------------------------------ YOLO-style detector on "video"
+
+
+def yolo_gif(glnn, model, out, frames_n=40, W=384, H=256, seed=11):
+    """Shapes bounce around like a video; glnn's YOLOX-style detector (kaggle/parity_check.py) runs on every frame.
+    Scenes follow the detector's training recipe: flat colour + soft per-pixel noise, solid shapes."""
+    import random
+    import tempfile
+    from PIL import ImageChops
+    rng = random.Random(seed)
+    bg = tuple(rng.randint(70, 170) for _ in range(3))
+    noise = Image.merge("RGB", [Image.effect_noise((W, H), 18).convert("L") for _ in range(3)])
+    base = ImageChops.add(Image.new("RGB", (W, H), bg), noise, scale=1.0, offset=-128)
+    shapes = []
+    for k, kind in enumerate(("circle", "square", "triangle", "triangle")):
+        r = rng.uniform(22, 40)
+        while True:      # colours that stand out from the background
+            col = tuple(rng.randint(0, 255) for _ in range(3))
+            if sum(abs(a - b) for a, b in zip(col, bg)) > 220:
+                break
+        shapes.append({"kind": kind, "r": r, "x": (k + 0.5) * W / 4, "y": rng.uniform(r, H - r),
+                       "vx": rng.choice([-1, 1]) * rng.uniform(2, 4), "vy": rng.choice([-1, 1]) * rng.uniform(2, 4), "col": col})
+
+    def step():
+        for sh in shapes:
+            sh["x"] += sh["vx"]
+            sh["y"] += sh["vy"]
+            if not sh["r"] <= sh["x"] <= W - sh["r"]:
+                sh["vx"] = -sh["vx"]
+            if not sh["r"] <= sh["y"] <= H - sh["r"]:
+                sh["vy"] = -sh["vy"]
+        for i in range(len(shapes)):          # bounce off each other (equal masses: swap velocities)
+            for j in range(i + 1, len(shapes)):
+                a, b = shapes[i], shapes[j]
+                if abs(a["x"] - b["x"]) < a["r"] + b["r"] + 4 and abs(a["y"] - b["y"]) < a["r"] + b["r"] + 4:
+                    a["vx"], b["vx"], a["vy"], b["vy"] = b["vx"], a["vx"], b["vy"], a["vy"]
+                    a["x"] += a["vx"]; a["y"] += a["vy"]; b["x"] += b["vx"]; b["y"] += b["vy"]
+
+    tmp = tempfile.mkdtemp()
+    scenes, paths = [], []
+    for i in range(frames_n):
+        im = base.copy()
+        d = ImageDraw.Draw(im)
+        for sh in shapes:
+            x, y, r = sh["x"], sh["y"], sh["r"]
+            if sh["kind"] == "circle":
+                d.ellipse([x - r, y - r, x + r, y + r], fill=sh["col"])
+            elif sh["kind"] == "square":
+                d.rectangle([x - r, y - r, x + r, y + r], fill=sh["col"])
+            else:
+                d.polygon([(x, y - r), (x + r, y + r), (x - r, y + r)], fill=sh["col"])
+        step()
+        path = os.path.join(tmp, "f%03d.png" % i)
+        im.save(path)
+        scenes.append(im)
+        paths.append(path)
+    dets, err = run_json_lines([glnn, "detect", model, "--conf", "0.5"] + paths)
+    times = [float(line.rsplit(",", 1)[1].split()[0]) for line in err.strip().splitlines() if "boxes," in line]
+    ms = sum(times) / max(len(times), 1)
+    colours = {"circle": (56, 139, 253), "square": ACCENT, "triangle": GOLD}
+    frames = []
+    for i, (im, path) in enumerate(zip(scenes, paths)):
+        f = im.copy()
+        d = ImageDraw.Draw(f)
+        found = [det for det in dets if det["image"] == path]
+        for det in found:
+            x1, y1, x2, y2 = det["box"]
+            c = colours.get(det["label"], FG)
+            d.rectangle([x1, y1, x2, y2], outline=c, width=3)
+            tag = "%s %.2f" % (det["label"], det["score"])
+            tw = d.textlength(tag, font=font(13, bold=True))
+            ty = y1 - 18 if y1 >= 18 else y2
+            lx = min(x1, W - tw - 8)
+            d.rectangle([lx, ty, lx + tw + 8, ty + 18], fill=c)
+            d.text((lx + 4, ty + 1), tag, font=font(13, bold=True), fill=BG)
+        frames.append(caption_bar(f, "glnn detect · %d found" % len(found), "%.0f ms/frame · CPU" % ms))
+        os.remove(path)
+    os.rmdir(tmp)
+    save_gif(frames, os.path.join(out, "yolo.gif"), 70, hold_last=70, colors=32)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models")
     ap.add_argument("--glnn", default="build/release/glnn")
     ap.add_argument("--out", default="docs/gifs")
+    ap.add_argument("--shapes", default="build/kaggle/shapes_det.gnn", help="YOLOX-style shapes detector from the parity check")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if os.path.exists(a.shapes):
+        yolo_gif(a.glnn, a.shapes, a.out)
     for fn, need in ((face_gif, "blazeface.gnn"), (ocr_gif, "ocr_line.gnn"), (doodle_gif, "doodle.gnn"), (toxicity_gif, "toxicity.gnn")):
         if os.path.exists(os.path.join(a.models, need)):
             fn(a.glnn, a.models, a.out)
