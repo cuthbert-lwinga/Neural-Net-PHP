@@ -22,8 +22,8 @@ Every one of these is checked against PyTorch. If C++ disagrees with PyTorch pas
 place, a test fails and someone (me) gets sad. 😤
 
 > **Coming from Neural-Net-PHP? 👋** Hi! This repository grew up. The PHP library got so jealous of
-> its own C++ speed-up that it became C++ entirely. The original PHP library (MIT) is still on the
-> `main` branch and the `v1.0.0` tag, and it is not offended.
+> its own C++ speed-up that it became C++ entirely. The original PHP library (MIT) lives on in the
+> [`php-legacy`](https://github.com/cuthbert-lwinga/Neural-Net-PHP/tree/php-legacy) branch and the `v1.0.0` tag, and it is not offended.
 
 ## Table of contents 📚
 
