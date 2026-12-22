@@ -298,5 +298,21 @@ if ($want('blazeface') && extension_loaded('gd')) {
     $report(imagesx($crop) === 200 && imagesy($crop) === 300 && count($faces->detect($crop)) === 1, 'faces: smart crop keeps the face in frame');
 }
 
+// LightGBM in PHP vs LightGBM itself (expected.json was made by lightgbm 4.6 predict()).
+if (!$only || in_array('lightgbm', $only, true)) {
+    echo "lightgbm\n";
+    $cases = json_decode((string) file_get_contents(__DIR__ . '/lightgbm/expected.json'), true);
+    foreach ($cases as $name => $c) {
+        $m = \NeuralNetPHP\Trees\LightGbm::load(__DIR__ . "/lightgbm/$name.txt");
+        $d = 0.0;
+        foreach ($m->predictMany($c['X']) as $i => $p) {
+            foreach ((array) $p as $k => $v) {
+                $d = max($d, abs($v - ((array) $c['y'][$i])[$k]));
+            }
+        }
+        $report($d < 1e-9, sprintf('%s (%s, %d trees): %d rows, max diff %.1e', $name, $m->objective(), $m->numTrees(), count($c['X']), $d));
+    }
+}
+
 echo $failures === 0 ? "\nPASSED\n" : "\nFAILED: $failures check(s)\n";
 exit($failures === 0 ? 0 : 1);

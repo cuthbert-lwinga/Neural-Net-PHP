@@ -39,6 +39,7 @@ the fourth decimal place, a test fails and someone (me) gets sad. 😤
 - [The C++ turbo ⚡](#the-c-turbo-)
 - [How fast? ⏱️](#how-fast-%EF%B8%8F)
 - [Your own models 🔥](#your-own-models-)
+- [LightGBM models 🌳](#lightgbm-models-)
 - [Settings and deploys 🚀](#settings-and-deploys-)
 - [The C++ library 🛠️](#the-c-library-%EF%B8%8F)
   - [Build and test](#build-and-test-%EF%B8%8F)
@@ -294,6 +295,24 @@ It runs dense networks, [CNNs](#glossary-) (ResNet, MobileNet, EfficientNet and 
 [RNNs](#glossary-) ([LSTM](#glossary-), [GRU](#glossary-)), BERT-family [transformers](#glossary-) with their
 [tokenizer](#glossary-), [detectors](#glossary-) and [OCR](#glossary-). [Use a PyTorch model](#use-a-pytorch-model-)
 below has the details per kind; the PHP side is the same file.
+
+### LightGBM models 🌳
+
+Most companies train **gradient-boosted trees** for table data (prices, fraud, churn, ranking), not
+neural networks. Load a LightGBM model in plain PHP. No turbo, no Python service:
+
+```php
+use NeuralNetPHP\Trees\LightGbm;
+
+$m = LightGbm::load('model.txt');                  // booster.save_model('model.txt') in Python
+$m->predict(['age' => 41, 'income' => 52000, 'visits' => 3]);   // features by name (or a list in training order)
+$m->predictMany($rows);
+```
+
+It gives exactly LightGBM's numbers (the tests compare against LightGBM's own `predict()`): regression,
+binary (probability), multiclass (probabilities), ranking (lambdarank) and random-forest models,
+numerical and categorical splits, and missing values (`null`). A 357-tree ranking model takes about
+0.08 ms per row with the JIT. XGBoost is next.
 
 ## Settings and deploys 🚀
 
@@ -566,9 +585,10 @@ docs/FORMAT.md  .nnp file format
 4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~ ✅
 5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~ ✅
 6. ~~PHP gang again: pure-PHP engine + C++ turbo through FFI, Composer package~~ ✅ 🐘
-7. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
-8. Serving: a long-running local service with models loaded once
-9. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
+7. ~~Tagger, duplicates, vector index, face blur / smart crop, LightGBM in PHP~~ ✅ · XGBoost next
+8. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
+9. Serving: a long-running local service with models loaded once
+10. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
 
 ## Glossary 📖
 
