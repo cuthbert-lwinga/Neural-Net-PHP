@@ -1,11 +1,14 @@
 # neuralnet: build with `make`, test with `make test`.
 #   make NATIVE=0      portable build (no -march=native), e.g. to copy the binary to another machine
 #   make BUILD=debug   debug build with address/undefined-behaviour sanitizers
+#   make shared        shared library for PHP FFI (libneuralnet.so / libneuralnet.dylib / neuralnet.dll)
+#   make shared NATIVE=0 ARCH="-march=x86-64-v3"   what the release builds use (see .github/workflows)
 
 CXX      ?= g++
 BUILD    ?= release
 NATIVE   ?= 1
 PYTHON   ?= python3
+ARCH     ?=
 
 WARN     := -Wall -Wextra -Wshadow -Wpedantic -Wno-unused-parameter
 CXXFLAGS := -std=c++17 -pthread $(WARN) -Iinclude -isystem third_party/eigen -isystem third_party/stb -MMD -MP
@@ -22,18 +25,43 @@ else
     CXXFLAGS += -march=native
   endif
 endif
+CXXFLAGS += $(ARCH)
+
+# Shared library naming per platform.
+UNAME := $(shell uname -s 2>/dev/null)
+ifeq ($(OS),Windows_NT)
+  SHARED := $(OUT)/neuralnet.dll
+  SHARED_LDFLAGS := -shared -static -static-libgcc -static-libstdc++
+else ifeq ($(UNAME),Darwin)
+  SHARED := $(OUT)/libneuralnet.dylib
+  SHARED_LDFLAGS := -dynamiclib -install_name @rpath/libneuralnet.dylib
+else
+  SHARED := $(OUT)/libneuralnet.so
+  SHARED_LDFLAGS := -shared -static-libstdc++ -static-libgcc -Wl,--no-undefined -Wl,--exclude-libs,ALL
+endif
 
 LIB_SRCS := $(wildcard src/*.cpp)
 LIB_OBJS := $(LIB_SRCS:src/%.cpp=$(OUT)/obj/src/%.o)
+PIC_OBJS := $(LIB_SRCS:src/%.cpp=$(OUT)/pic/src/%.o)
 LIB      := $(OUT)/libneuralnet.a
 BINS     := $(OUT)/neuralnet $(OUT)/spiral $(OUT)/tests
 
-.PHONY: all test interop clean help eigen-check
+.PHONY: all test interop clean help eigen-check shared
 all: $(BINS)
 
 $(OUT)/obj/%.o: %.cpp | eigen-check
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+# Position-independent objects for the shared library; only the nn_* C functions are exported.
+$(OUT)/pic/%.o: %.cpp | eigen-check
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -c $< -o $@
+
+shared: $(SHARED)
+
+$(SHARED): $(PIC_OBJS)
+	$(CXX) $^ -o $@ $(SHARED_LDFLAGS) $(LDFLAGS)
 
 $(LIB): $(LIB_OBJS)
 	ar rcs $@ $^
@@ -65,6 +93,7 @@ help:
 	@echo "make              build library, CLI (neuralnet), example (spiral) and tests into $(OUT)"
 	@echo "make test         run the C++ tests and the Python interop tests"
 	@echo "make NATIVE=0     portable binary"
+	@echo "make shared       shared library for PHP FFI"
 	@echo "make BUILD=debug  debug build with sanitizers"
 
 -include $(shell find build -name '*.d' 2>/dev/null)

@@ -18,7 +18,7 @@
 namespace nn {
 
 namespace {
-constexpr const char* kProducer = "neuralnet-cpp 0.4.0";
+constexpr const char* kProducer = "neuralnet-cpp 0.5.0";
 
 json::Value shape_json(const Shape& s) {
     json::Value a = json::Value::array();

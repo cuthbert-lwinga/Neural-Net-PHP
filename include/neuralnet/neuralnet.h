@@ -22,4 +22,4 @@
 #include "neuralnet/tokenizer.h"
 #include "neuralnet/transformer.h"
 
-#define NEURALNET_VERSION "0.4.0"
+#define NEURALNET_VERSION "0.5.0"
