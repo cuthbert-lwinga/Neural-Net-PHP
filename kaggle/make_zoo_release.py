@@ -15,7 +15,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DEFAULT_BASE = "https://github.com/cuthbert-lwinga/NERUALNETWORK/releases/download/models-v1/"
+DEFAULT_BASE = "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/"
 ORDER = ["minilm_l6", "bge_small_en", "toxicity", "blazeface", "lang_id", "spam", "har", "ocr_line", "photo_quality", "doodle"]
 
 

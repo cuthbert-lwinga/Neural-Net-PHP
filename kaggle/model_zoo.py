@@ -225,7 +225,7 @@ def _blazeface():
         xs.append(x)
     X = torch.cat(xs)
     dets = export_detection_test_vectors(model, OUT + "/blazeface_test_a.gnn", X, conf=0.75, iou=0.3, max_det=50, keypoints=6,
-                                         box_tolerance=2e-2)
+                                         tolerance=1e-3, box_tolerance=2e-2)   # outputs are pixels (~0..128), not probabilities
     x, sx, sy = preprocess_image(torch.from_numpy(astro), pre)
     with torch.no_grad():
         d = decode_detections(model(x), conf=0.75, iou=0.3, max_det=50, keypoints=6)

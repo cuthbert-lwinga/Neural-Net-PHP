@@ -45,7 +45,8 @@ for model in sorted(glob.glob(os.path.join(folder, "*.gnn"))):
         right = sum(p == t for p, t in zip(preds, labels))
         rp = next((p for p in (os.path.join(folder, "report.json"), os.path.join(folder, "zoo_report.json")) if os.path.exists(p)), None)
         info = json.load(open(rp))["models"].get(name, {}) if rp else {}
-        torch_acc = info.get("torch_test_accuracy", (info.get("metrics") or {}).get("test_accuracy", "?"))
+        m = info.get("metrics") or {}
+        torch_acc = info.get("torch_test_accuracy", m.get("test_accuracy", m.get("test_top1", "?")))
         print("  accuracy in C++ on these samples: %.4f (%d/%d); PyTorch (full test set): %s" % (right / len(labels), right, len(labels), torch_acc))
         failures += len(preds) != len(labels)
 

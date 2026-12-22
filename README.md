@@ -28,7 +28,7 @@ place, a test fails and someone (me) gets sad. 😤
 ## Table of contents 📚
 
 - [Thirty-second tour 🏃](#thirty-second-tour-)
-- [Pretrained models (coming soon) 🎁](#pretrained-models-coming-soon-)
+- [Pretrained models 🎁](#pretrained-models-)
 - [Build and test 🛠️](#build-and-test-%EF%B8%8F)
 - [Use a PyTorch model 🔥](#use-a-pytorch-model-)
   - [Text: BERT, MiniLM, DistilBERT 📚](#text-bert-minilm-distilbert-)
@@ -55,19 +55,29 @@ export_model(my_model, "model.gnn", input_shape=[-1, 3, 224, 224])
 glnn classify model.gnn cat.jpg
 ```
 
-## Pretrained models (coming soon) 🎁
+## Pretrained models 🎁
 
-A model zoo of ten ready-to-run models is being trained, all under clearly permissive licenses
-([Apache-2.0 / MIT](#glossary-), or trained by us on [CC BY](#glossary-) / public-domain / synthetic
-data, so you can use them in commercial apps without calling a lawyer 👩‍⚖️). The weights aren't
-hosted yet. Once they are, `models/README.md` will have a card for each model and the commands below
-will work.
+Ten ready-to-run models, all under clearly permissive licenses ([Apache-2.0 / MIT](#glossary-), or
+trained by us on [CC BY](#glossary-) / public-domain / synthetic data), so you can use them in
+commercial apps without calling a lawyer 👩‍⚖️. Every one is checked in C++ against PyTorch.
+[`models/README.md`](models/README.md) has a card for each: what it's for, its license and credits,
+and how well it does.
 
-| | |
-|---|---|
-| 💬 text | `minilm_l6`, `bge_small_en` ([sentence embeddings](#glossary-)), `toxicity` (Detoxify: catches the rude comments), `lang_id` (32 languages), `spam` |
-| 📷 images | `blazeface` (faces + eyes, nose, mouth, ears), `ocr_line` (printed text), `photo_quality` ("is this blurry/dark/overexposed?"), `doodle` (guesses your sketch out of 40 things) |
-| 📱 sensors | `har` (walking / stairs / sitting / standing / lying, from a phone's accelerometer + gyroscope) |
+| model | what it does | how good |
+|---|---|---|
+| 💬 `minilm_l6` | [sentence embeddings](#glossary-) for search and "find similar" | same numbers as sentence-transformers |
+| 💬 `bge_small_en` | stronger embeddings for search | same numbers as Hugging Face |
+| 💬 `toxicity` | catches insults, threats, obscenity (Detoxify) | identical to the Detoxify library |
+| 💬 `lang_id` | which of 32 languages is this? | 98.7% (97.3% on texts of 20 characters or fewer) |
+| 💬 `spam` | spam or not, for short messages | 98.7% accuracy, 97.8% spam precision |
+| 📷 `blazeface` | faces + eyes, nose, mouth, ears | Google MediaPipe's model, ~20 ms |
+| 📷 `ocr_line` | reads a line of printed text | 97.3% of lines exactly right on a font it never saw |
+| 📷 `photo_quality` | is this photo blurry, too dark or overexposed? | 99.7% on synthetic tests (fine-tune on real photos) |
+| 📷 `doodle` | guesses your sketch out of 40 things | 94.2% first guess, 98.0% in the top 3 |
+| 📱 `har` | walking / stairs / sitting / standing / lying, from phone sensors | 93.4% |
+
+> 📦 The weights (700 MB in all, mostly the BERT-sized toxicity model) are being uploaded as GitHub
+> release files. Until they are, the download command below will tell you it can't find them.
 
 ```sh
 python3 python/glnn_zoo.py list
@@ -186,7 +196,13 @@ for (const glnn::Detection& d : det.detect(glnn::load_image("photo.jpg")))
     std::printf("%s %.2f %.0f,%.0f,%.0f,%.0f\n", det.labels[d.cls].c_str(), d.score, d.x1, d.y1, d.x2, d.y2);
 ```
 
-Face/landmark models add keypoint columns, and `glnn detect` prints them by name ("left_eye", ...).
+Face/landmark models add keypoint columns, and `glnn detect` prints them by name ("left_eye", ...):
+
+![glnn finding a face and six landmarks with BlazeFace](docs/gifs/faces.gif)
+
+That's Google's BlazeFace running in glnn, on NASA's public-domain astronaut photo. It finds the face
+and six landmarks in about 20 ms on a CPU. Handy for blurring faces 🫥, cropping avatars or "please look
+at the camera" checks.
 
 ![glnn running a YOLOX-style detector on every frame](docs/gifs/yolo.gif)
 
@@ -204,6 +220,8 @@ not do casual relationships. 💍
 build/release/glnn classify photo_quality.gnn photo.jpg --top 3    # metadata.classify: preprocess + labels
 build/release/glnn ocr ocr_line.gnn price_tag.png                  # one cropped line of printed text
 ```
+![glnn guessing a doodle](docs/gifs/doodle.gif)
+
 ```cpp
 glnn::ImageClassifier clf(glnn::Model::load("doodle.gnn"));
 auto top = clf.classify(glnn::load_image("drawing.png"), 3);       // labels: clf.labels[top[0].cls]
@@ -211,7 +229,9 @@ glnn::TextLineReader ocr(glnn::Model::load("ocr_line.gnn"));
 std::string text = ocr.read(glnn::load_image("line.png")).text;
 ```
 
-The OCR model is a [CRNN with CTC](#glossary-): a CNN reads the pixels, an LSTM reads left to right,
+![glnn reading printed text lines](docs/gifs/ocr.gif)
+
+None of those lines were in training, and the font wasn't either. The OCR model is a [CRNN with CTC](#glossary-): a CNN reads the pixels, an LSTM reads left to right,
 and CTC works out where each letter goes. It reads one cropped line; finding the lines in a full
 photo is on the [roadmap](#roadmap-%EF%B8%8F).
 
@@ -289,7 +309,7 @@ tools/glnn.cpp  command-line tool
 examples/       spiral demo
 tests/          C++ tests (tests.cpp) and Python interop tests (interop.py)
 python/         glnn_format.py (stdlib reader/writer), export_pytorch.py, glnn_zoo.py (model downloads)
-models/         zoo catalogue and model cards (once the weights are hosted)
+models/         zoo.json (catalogue: URLs, SHA-256, licenses) and README.md (model cards)
 kaggle/         PyTorch parity check (parity_check.py), model zoo builder (model_zoo.py), verifier (verify.py),
                 release catalogue maker (make_zoo_release.py)
 docs/FORMAT.md  .gnn file format
@@ -308,8 +328,8 @@ threads). A `Model` keeps working buffers, so use one copy per thread when servi
 2. ~~CNN: convolution, pooling, batch-norm folded at export~~ (Phase 2) ✅
 3. ~~RNN: embedding, LSTM, GRU~~ (Phase 3) ✅
 4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~ ✅
-5. Model zoo: 10 permissively licensed pretrained models 🚧 (OCR, classifiers and face landmarks are
-   in the library; the models are being trained and verified)
+5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~ ✅
+   (weights being uploaded)
 6. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
 7. Serving: a long-running local service with models loaded once
 8. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
@@ -364,5 +384,5 @@ This README is dense, sorry. Here's every buzzword in one place, with somewhere 
 
 ## License 📝
 
-Apache-2.0 (see LICENSE). Bundled third-party code: Eigen (MPL-2.0) and stb_image (public domain / MIT).
-Each zoo model will list its own license and attribution in models/README.md.
+Apache-2.0 (see LICENSE). Bundled third-party code and every zoo model's credits are in NOTICE; each
+model's license is on its card in models/README.md.

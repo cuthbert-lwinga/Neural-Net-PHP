@@ -35,8 +35,8 @@ def run_json_lines(cmd, stdin=None):
 
 def save_gif(frames, path, ms, hold_last=1500, colors=128):
     durations = [ms] * (len(frames) - 1) + [hold_last]
-    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=colors) for f in frames]
-    pal[0].save(path, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=True, disposal=2)
+    pal = [f.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
+    pal[0].save(path, save_all=True, append_images=pal[1:], duration=durations, loop=0, optimize=False, disposal=1)
     print("wrote %s (%d frames, %.0f KB)" % (path, len(frames), os.path.getsize(path) / 1024))
 
 
@@ -59,9 +59,19 @@ def face_gif(glnn, models, out):
     photo = os.path.join(models, "blazeface_astronaut.png")
     dets, err = run_json_lines([glnn, "detect", os.path.join(models, "blazeface.gnn"), photo])
     ms = err.strip().split(",")[-1].strip() if err.strip() else ""
-    base = Image.open(photo).convert("RGB")
-    scale = 420 / base.width
-    base = base.resize((420, round(base.height * scale)), Image.LANCZOS)
+    full = Image.open(photo).convert("RGB")
+    # crop around the faces (2.6x their extent) so the landmarks are big enough to read
+    xs = [v for det in dets for v in det["box"][0::2]] or [0, full.width]
+    ys = [v for det in dets for v in det["box"][1::2]] or [0, full.height]
+    side = min(max(max(xs) - min(xs), max(ys) - min(ys)) * 2.6, full.width, full.height)
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    ox = min(max(cx - side / 2, 0), full.width - side)
+    oy = min(max(cy - side / 2, 0), full.height - side)
+    scale = 420 / side
+    base = full.crop((round(ox), round(oy), round(ox + side), round(oy + side))).resize((420, 420), Image.LANCZOS)
+    for det in dets:                                           # move coordinates into the crop
+        det["box"] = [det["box"][0] - ox, det["box"][1] - oy, det["box"][2] - ox, det["box"][3] - oy]
+        det["keypoints"] = {k: [x - ox, y - oy] for k, (x, y) in det.get("keypoints", {}).items()}
     W, H = base.size
     frames = []
     for i in range(0, 13):                                     # scan line sweeps down
@@ -93,8 +103,19 @@ def face_gif(glnn, models, out):
     f = frames[-1].copy()                                      # final: landmark names
     d = ImageDraw.Draw(f)
     for det in dets:
+        mid = (det["box"][0] + det["box"][2]) / 2 * scale
         for name, (kx, ky) in det.get("keypoints", {}).items():
-            d.text((kx * scale + 6, ky * scale - 7), name.replace("_", " "), font=font(11), fill=GOLD)
+            kx, ky = kx * scale, ky * scale
+            left = kx < mid - 8 or (abs(kx - mid) <= 8 and name == "mouth")
+            label = name.replace("_", " ")
+            if name in ("nose", "mouth"):          # centre features: label out to the side with a leader line
+                tx = det["box"][2] * scale + 10
+                d.line([kx + 4, ky, tx - 2, ky], fill=GOLD, width=1)
+                d.text((tx, ky - 8), label, font=font(14, bold=True), fill=GOLD, stroke_width=2, stroke_fill=BG)
+            else:
+                ty = ky + 6 if "ear" in name else ky - 22          # ears below the dot, eyes above
+                d.text((kx - 7 if left else kx + 7, ty), label, font=font(14, bold=True), fill=GOLD,
+                       anchor="ra" if left else "la", stroke_width=2, stroke_fill=BG)
     frames.append(f)
     save_gif(frames, os.path.join(out, "faces.gif"), 90, hold_last=2500)
 
