@@ -76,8 +76,9 @@ and how well it does.
 | 📷 `doodle` | guesses your sketch out of 40 things | 94.2% first guess, 98.0% in the top 3 |
 | 📱 `har` | walking / stairs / sitting / standing / lying, from phone sensors | 93.4% |
 
-> 📦 The weights (700 MB in all, mostly the BERT-sized toxicity model) are being uploaded as GitHub
-> release files. Until they are, the download command below will tell you it can't find them.
+> 📦 The weights live in the [models-v1 release](https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/tag/models-v1)
+> (700 MB in all, mostly the BERT-sized toxicity model; the small ones are under 15 MB). The download
+> script fetches one model at a time and checks its SHA-256.
 
 ```sh
 python3 python/glnn_zoo.py list
@@ -329,7 +330,6 @@ threads). A `Model` keeps working buffers, so use one copy per thread when servi
 3. ~~RNN: embedding, LSTM, GRU~~ (Phase 3) ✅
 4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~ ✅
 5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~ ✅
-   (weights being uploaded)
 6. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
 7. Serving: a long-running local service with models loaded once
 8. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
