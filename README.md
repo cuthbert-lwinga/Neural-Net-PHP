@@ -1,100 +1,280 @@
-# neuralnet 🧠⚡ yet again another ML library?? what is even this? lol
+# Neural-Net-PHP 🐘🧠⚡
 
-![Build](https://img.shields.io/badge/build-passing-brightgreen) ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue) ![License](https://img.shields.io/badge/license-Apache--2.0-orange) ![Python at runtime](https://img.shields.io/badge/python%20at%20runtime-none-lightgrey)
+![Tests](https://github.com/cuthbert-lwinga/Neural-Net-PHP/actions/workflows/turbo.yml/badge.svg) ![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4) ![License](https://img.shields.io/badge/license-Apache--2.0-orange) ![Python at runtime](https://img.shields.io/badge/python%20at%20runtime-none-lightgrey)
 
 ![Neural Network GIF](docs/neural-network.gif)
 
-**neuralnet** is a small, fast [neural-network](#glossary-) library in C++. Train in [PyTorch](#glossary-)
-(your laptop, [Kaggle](#glossary-), wherever the GPUs are free), export to a single `.nnp` file, and
-run it from C++ on a plain CPU. No Python, no GPU, no cloud bill, no 2 GB of dependencies. Small
-dense networks can even train right here in C++, for the brave. 🦾
+**Pretrained neural networks for PHP.** Catch toxic comments, block spam, find a text's language, run
+semantic search, find faces, read text in images. Nothing to install but the package, and nothing
+leaves your server. 🐘
 
-What it runs:
+```php
+use NeuralNetPHP\NeuralNet;
 
-- 🥞 **Dense networks**: the classic "layer, layer, layer, answer".
-- 🖼️ **[CNNs](#glossary-)**: ResNet, MobileNet, EfficientNet and your own image models, shortcuts and all.
-- 🔁 **[RNNs](#glossary-)**: [LSTM](#glossary-), [GRU](#glossary-), RNN for text, time series and sensors.
-- 📚 **[Transformers](#glossary-)**: BERT, MiniLM and DistilBERT from Hugging Face, with the [tokenizer](#glossary-) built in.
-- 🎯 **[Detectors](#glossary-)**: YOLOX-style boxes, plus face landmarks.
-- 🔤 **[OCR](#glossary-)**: it reads printed text lines.
+NeuralNet::toxicity()->isToxic('you are a complete idiot');     // true
+NeuralNet::language()->detect('Wo ist der Bahnhof?');           // 'German'
+NeuralNet::embeddings()->similarity('grilled chicken', 'chicken, grilled');   // 0.92
+NeuralNet::faces()->detect('selfie.jpg')[0]->landmarks['left_eye'];         // [244.6, 108.6]
+```
 
-Every one of these is checked against PyTorch. If C++ disagrees with PyTorch past the fifth decimal
-place, a test fails and someone (me) gets sad. 😤
+Two engines, same answers:
 
-> **Coming from Neural-Net-PHP? 👋** Hi! This repository grew up. The PHP library got so jealous of
-> its own C++ speed-up that it became C++ entirely. The original PHP library (MIT) lives on in the
-> [`php-legacy`](https://github.com/cuthbert-lwinga/Neural-Net-PHP/tree/php-legacy) branch and the `v1.0.0` tag, and it is not offended.
+- 🐘 **Pure PHP** (default, always works): runs anywhere PHP 8.1 runs. No extension, no compiler,
+  no Python. Shared hosting? Fine. The official Docker image with zero extensions? Also fine.
+- ⚡ **C++ turbo** (optional, 10 to 200 times faster): the same models through a prebuilt C++ library that
+  PHP calls through its built-in [FFI](#glossary-). No PHP extension to compile. One command to
+  install it; if it's missing or can't load, everything quietly runs on pure PHP instead.
+
+Every model is checked against PyTorch on **both** engines. If PHP or C++ disagrees with PyTorch past
+the fourth decimal place, a test fails and someone (me) gets sad. 😤
+
+> **Coming from Neural-Net-PHP v1? 👋** Hi! The original from-scratch PHP library (MIT) lives on in
+> the [`php-legacy`](https://github.com/cuthbert-lwinga/Neural-Net-PHP/tree/php-legacy) branch and
+> the `v1.0.0` tag. This version is a rebuild: it trains in PyTorch, then runs in PHP, with C++ for speed.
 
 ## Table of contents 📚
 
-- [Thirty-second tour 🏃](#thirty-second-tour-)
-- [Pretrained models 🎁](#pretrained-models-)
-- [Build and test 🛠️](#build-and-test-%EF%B8%8F)
-- [Use a PyTorch model 🔥](#use-a-pytorch-model-)
-  - [Text: BERT, MiniLM, DistilBERT 📚](#text-bert-minilm-distilbert-)
-  - [Detection 🎯](#detection-)
-  - [Image classifiers and OCR 🔤](#image-classifiers-and-ocr-)
-  - [RNNs 🔁](#rnns-)
-- [Train in C++ 🏋️](#train-in-c-%EF%B8%8F)
+- [Install 📦](#install-)
+- [What can it do? 🎁](#what-can-it-do-)
+- [The C++ turbo ⚡](#the-c-turbo-)
 - [How fast? ⏱️](#how-fast-%EF%B8%8F)
+- [Your own models 🔥](#your-own-models-)
+- [Settings and deploys 🚀](#settings-and-deploys-)
+- [The C++ library 🛠️](#the-c-library-%EF%B8%8F)
+  - [Build and test](#build-and-test-%EF%B8%8F)
+  - [Use a PyTorch model](#use-a-pytorch-model-)
+  - [Train in C++](#train-in-c-%EF%B8%8F)
 - [Layout 🗂️](#layout-%EF%B8%8F)
-- [Threads 🧵](#threads-)
 - [Roadmap 🗺️](#roadmap-%EF%B8%8F)
 - [Glossary 📖](#glossary-)
 - [Acknowledgements 🙏🏿](#acknowledgements-)
 - [License 📝](#license-)
 
-## Thirty-second tour 🏃
+## Install 📦
 
-```python
-# 1. Train in PyTorch (anywhere), then:
-export_model(my_model, "model.nnp", input_shape=[-1, 3, 224, 224])
-```
 ```sh
-# 2. Run it in C++. That's the whole trick.
-neuralnet classify model.nnp cat.jpg
+composer require cuthbert-lwinga/neural-net-php
+vendor/bin/neuralnet turbo      # optional: the C++ turbo for this machine (Windows, macOS, Linux, Alpine)
 ```
 
-## Pretrained models 🎁
+That's it. Models download the first time you use them (checked with SHA-256) into
+`~/.cache/neural-net-php`, and each one loads once per PHP process. No Composer? `require
+'path/to/php/autoload.php';` works too.
+
+**Turn on PHP's JIT** if you use the pure-PHP engine. It's built in and makes it about 5 times faster:
+
+```ini
+; php.ini
+opcache.enable=1
+opcache.enable_cli=1
+opcache.jit=tracing
+opcache.jit_buffer_size=128M
+```
+
+## What can it do? 🎁
 
 Ten ready-to-run models, all under clearly permissive licenses ([Apache-2.0 / MIT](#glossary-), or
 trained by us on [CC BY](#glossary-) / public-domain / synthetic data), so you can use them in
-commercial apps without calling a lawyer 👩‍⚖️. Every one is checked in C++ against PyTorch.
-[`models/README.md`](models/README.md) has a card for each: what it's for, its license and credits,
-and how well it does.
+commercial apps without calling a lawyer 👩‍⚖️. [`models/README.md`](models/README.md) has a card for
+each: what it's for, its license and credits, and how well it does.
 
-| model | what it does | how good |
-|---|---|---|
-| 💬 `minilm_l6` | [sentence embeddings](#glossary-) for search and "find similar" | same numbers as sentence-transformers |
-| 💬 `bge_small_en` | stronger embeddings for search | same numbers as Hugging Face |
-| 💬 `toxicity` | catches insults, threats, obscenity (Detoxify) | identical to the Detoxify library |
-| 💬 `lang_id` | which of 32 languages is this? | 98.7% (97.3% on texts of 20 characters or fewer) |
-| 💬 `spam` | spam or not, for short messages | 98.7% accuracy, 97.8% spam precision |
-| 📷 `blazeface` | faces + eyes, nose, mouth, ears | Google MediaPipe's model, ~20 ms |
-| 📷 `ocr_line` | reads a line of printed text | 97.3% of lines exactly right on a font it never saw |
-| 📷 `photo_quality` | is this photo blurry, too dark or overexposed? | 99.7% on synthetic tests (fine-tune on real photos) |
-| 📷 `doodle` | guesses your sketch out of 40 things | 94.2% first guess, 98.0% in the top 3 |
-| 📱 `har` | walking / stairs / sitting / standing / lying, from phone sensors | 93.4% |
+| | call | what it does | how good |
+|---|---|---|---|
+| 💬 | `NeuralNet::toxicity()` | catches insults, threats, obscenity ([Detoxify](https://github.com/unitaryai/detoxify)) | identical to the Detoxify library |
+| 💬 | `NeuralNet::spam()` | spam or not, for short messages | 98.7% accuracy, 97.8% spam precision |
+| 💬 | `NeuralNet::language()` | which of 32 languages is this? | 98.7% (97.3% on texts of 20 characters or fewer) |
+| 💬 | `NeuralNet::embeddings()` | [sentence embeddings](#glossary-) for search and "find similar" (MiniLM) | same numbers as sentence-transformers |
+| 💬 | `NeuralNet::embeddings('bge')` | stronger embeddings for search (BGE small) | same numbers as Hugging Face |
+| 📷 | `NeuralNet::faces()` | faces + eyes, nose, mouth, ears | Google MediaPipe's BlazeFace |
+| 📷 | `NeuralNet::ocr()` | reads one line of printed text | 97.3% of lines exactly right on a font it never saw |
+| 📷 | `NeuralNet::photoQuality()` | is this photo blurry, too dark or overexposed? | 99.7% on synthetic tests (fine-tune on real photos) |
+| 📷 | `NeuralNet::doodle()` | guesses your sketch out of 40 things | 94.2% first guess, 98.0% in the top 3 |
+| 📱 | `NeuralNet::activity()` | walking / stairs / sitting / standing / lying, from phone sensors | 93.4% |
 
-> 📦 The weights live in the [models-v1 release](https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/tag/models-v1)
-> (700 MB in all, mostly the BERT-sized toxicity model; the small ones are under 15 MB). The download
-> script fetches one model at a time and checks its SHA-256.
+### Text 💬
 
-```sh
-python3 python/nnp_zoo.py list
-python3 python/nnp_zoo.py download toxicity          # checks SHA-256, fetches its test files too
-printf 'you are an idiot\nhave a nice day\n' | build/release/neuralnet text models/toxicity.nnp
-build/release/neuralnet check models/toxicity.nnp models/toxicity_test.nnp   # same answers as PyTorch
+```php
+use NeuralNetPHP\NeuralNet;
+
+$tox = NeuralNet::toxicity();
+$tox->isToxic('this burger is killer');      // false. The burger is safe. 🍔
+$tox->check('you are a complete idiot');
+// ['toxicity' => 0.9854, 'severe_toxicity' => 0.0424, 'obscene' => 0.7468,
+//  'threat' => 0.0013, 'insult' => 0.9569, 'identity_attack' => 0.0141]
+
+NeuralNet::spam()->isSpam('WINNER! You have won a 1000 cash prize. Call 09061701461 to claim now');  // true
+NeuralNet::spam()->score('see you at lunch');                    // 0.0
+
+$lang = NeuralNet::language();
+$lang->detect('Je voudrais un café');          // 'French'
+$lang->code('¿Dónde está la estación?');       // 'spa' (ISO 639-3)
+$lang->scores('Wo ist der Bahnhof?', 3);       // ['German' => 1.0, 'English' => 0.0, 'Spanish' => 0.0]
+```
+
+The spam model learned from English SMS, so it knows "call this number to claim your prize" spam
+best. A three-word "WINNER!!" with no number or prize in it looks like a friend shouting, and it
+lets that through.
+
+### Semantic search 🔎
+
+```php
+$e = NeuralNet::embeddings();                  // or NeuralNet::embeddings('bge') for better search
+
+$e->similarity('grilled chicken', 'chicken, grilled');     // 0.9183
+$e->search('high protein breakfast', ['greek yogurt with nuts', 'chocolate cake', 'scrambled eggs', 'orange soda'], 2);
+// ['scrambled eggs' => 0.4957, 'greek yogurt with nuts' => 0.3529]
+
+$vector = $e->embed('grilled chicken');        // 384 floats, unit length: store it, compare with a dot product
+```
+
+### Images 📷
+
+Images can be a file path, the image's bytes (an upload, a download) or a GD image. PNG works
+everywhere; JPEG, WebP and GIF need the GD extension (or the turbo).
+
+```php
+foreach (NeuralNet::faces()->detect('selfie.jpg') as $face) {
+    $face->score;                    // 0.9872
+    $face->box;                      // [x1, y1, x2, y2] in the image's pixels: [174.7, 78.3, 276.7, 180.3]
+    $face->landmarks['left_eye'];    // [244.6, 108.6]; also right_eye, nose, mouth, right_ear, left_ear
+}
+
+NeuralNet::ocr()->read('label.png');                       // 'Protein 12.5g'
+NeuralNet::ocr()->readWithConfidence('label.png');         // ['text' => 'Protein 12.5g', 'confidence' => 0.9804]
+NeuralNet::photoQuality()->check($_FILES['photo']['tmp_name']);   // 'good', 'blurry', 'too_dark' or 'overexposed'
+NeuralNet::doodle()->guess('drawing.png');                 // ['apple' => 0.9013, 'eye' => 0.0085, 'cake' => 0.008]
+```
+
+BlazeFace is made for selfie distance (the front camera); faces far away in a group photo need a
+different detector. OCR reads one line, so crop to the line first.
+
+### Phone sensors 📱
+
+```php
+// 2.56 s at 50 Hz: 9 channels (body_acc x/y/z, body_gyro x/y/z, total_acc x/y/z) x 128 samples,
+// or 128 rows of 9 numbers. Phone on the waist, like the UCI HAR dataset it learned from.
+NeuralNet::activity()->predict($window);       // 'walking', 'walking_upstairs', 'walking_downstairs', 'sitting', 'standing' or 'laying'
+NeuralNet::activity()->scores($window);        // activity => probability, most likely first
 ```
 
 ![neuralnet reading comments with the toxicity model](docs/gifs/toxicity.gif)
 
-Real output, not a mock-up: "you are a complete idiot" scores 0.96 for *insult*, and "this burger
-is killer" gets a clean bill of health. The burger is safe. 🍔
+## The C++ turbo ⚡
+
+```sh
+vendor/bin/neuralnet turbo       # downloads the right build for this machine, checks its SHA-256
+vendor/bin/neuralnet engine      # what runs, and why
+```
+
+```php
+NeuralNet::engine();             // 'cpp' with the turbo, 'php' without
+NeuralNet::engineInfo();         // ['engine' => 'cpp', 'library' => '...', 'platform' => 'linux-x64', 'reason' => '', 'jit' => true]
+NeuralNet::useEngine('php');     // force pure PHP ('cpp' = turbo or an exception, 'auto' = the default)
+```
+
+The turbo is the same C++ library as below, built for Windows x64, macOS (Intel and Apple silicon),
+Linux x64 and arm64 (glibc 2.28+), and Alpine. On x64 CPUs with AVX2 it picks a faster AVX2 build.
+It needs PHP's FFI extension, which ships with PHP and is on in most builds. When it can't be used
+(FFI off, no build for the platform, wrong version), the reason is in `engineInfo()['reason']` and
+everything runs on pure PHP.
+
+**Web servers (PHP-FPM, Apache):** by default PHP only allows FFI on the command line
+(`ffi.enable=preload`). To use the turbo in web requests, preload it once at server start:
+
+```ini
+; php.ini
+opcache.preload=/path/to/vendor/cuthbert-lwinga/neural-net-php/php/preload.php
+opcache.preload_user=www-data
+```
+
+or set `ffi.enable=1`. Without either, web requests use pure PHP. They still work, just slower.
+
+**Building it yourself:** `git submodule update --init && make php-turbo` builds the library for
+your exact CPU and puts it where the package looks (`php/lib/<platform>/`). Or point
+`NEURALNET_LIB` (or `NeuralNet::setLibrary()`) at any build.
+
+## How fast? ⏱️
+
+One call (one text or image), after the model is loaded. 8-thread laptop CPU, PHP 8.3:
+
+| model | C++ turbo | pure PHP + JIT | pure PHP memory |
+|---|---|---|---|
+| `spam` | 0.3 ms | 43 ms | small |
+| `language` | 0.2 ms | 29 ms | small |
+| `activity` | 0.8 ms | 32 ms | small |
+| `faces` | 14 ms | 0.24 s | ~20 MB |
+| `photoQuality` | 21 ms | 0.37 s | ~40 MB |
+| `doodle` | 6 ms | 0.83 s | ~45 MB |
+| `ocr` | 19 ms | 1.9 s | ~85 MB |
+| `embeddings()` (MiniLM) | 6 ms | 0.77 s | ~75 MB |
+| `embeddings('bge')` | 10 ms | 1.5 s | ~130 MB |
+| `toxicity` | 29 ms | 5.4 s | ~450 MB |
+
+Without the JIT, pure PHP takes about 5 times as long. The first call also loads the model (from
+milliseconds up to about 2 s for toxicity). Pure PHP is fine for background jobs and the small
+models. For toxicity or embeddings on every request, use the turbo.
+
+## Your own models 🔥
+
+Train in PyTorch anywhere (your laptop, [Kaggle](#glossary-), wherever the GPUs are free), export to one
+`.nnp` file, and run it from PHP:
+
+```python
+# next to python/nnp_format.py and python/export_pytorch.py
+from export_pytorch import export_model
+export_model(my_model, "my_model.nnp", input_shape=[-1, 20])
+```
+
+```php
+use NeuralNetPHP\Model;
+
+$m = Model::load('my_model.nnp');
+$m->predict([[0.1, 0.2, /* ... 20 features */], [/* another row */]]);   // nested arrays in, nested arrays out
+$m->predictFlat($flat, [2, 20]);           // faster for big inputs: flat values + shape
+$m->text(['some text', 'more text']);      // text models (the tokenizer is inside the file)
+$m->detect('photo.jpg');                   // detectors, classify(), readText(): see below
+```
+
+It runs dense networks, [CNNs](#glossary-) (ResNet, MobileNet, EfficientNet and your own),
+[RNNs](#glossary-) ([LSTM](#glossary-), [GRU](#glossary-)), BERT-family [transformers](#glossary-) with their
+[tokenizer](#glossary-), [detectors](#glossary-) and [OCR](#glossary-). [Use a PyTorch model](#use-a-pytorch-model-)
+below has the details per kind; the PHP side is the same file.
+
+## Settings and deploys 🚀
+
+```php
+NeuralNet::setModelDir('/var/models');    // or the NEURALNET_MODELS environment variable
+NeuralNet::download('toxicity', 'spam');  // fetch now, e.g. in a deploy script
+NeuralNet::autoDownload(false);           // never download during a request; a missing model throws
+NeuralNet::about('toxicity');             // title, license, credits, size, SHA-256
+```
+
+```sh
+vendor/bin/neuralnet models              # list them, and which are downloaded
+vendor/bin/neuralnet download spam lang_id
+```
+
+Errors are `NeuralNetPHP\NeuralNetException`. Each PHP-FPM worker keeps its own copy of the models
+it has loaded, so budget memory per worker (see the table above).
+
+> 📦 The weights live in the [models-v2 release](https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/tag/models-v2)
+> (700 MB in all, mostly the BERT-sized toxicity model; the small ones are under 15 MB).
+
+## The C++ library 🛠️
+
+Under the PHP package sits **neuralnet**, a small, fast C++17 library, and it's what the turbo is.
+You can use it straight from C++ too: train in PyTorch, export one `.nnp` file, run it on a plain
+CPU. Small dense networks can even train right here in C++, for the brave. 🦾
+
+```sh
+neuralnet text models/toxicity.nnp <<< 'you are an idiot'
+neuralnet check models/toxicity.nnp models/toxicity_test.nnp   # same answers as PyTorch
+python3 python/nnp_zoo.py download toxicity                    # the zoo, without PHP
+```
 
 `kaggle/model_zoo.py` rebuilds every model from scratch on Kaggle (`python3 kaggle/build_kernel.py zoo`).
 
-## Build and test 🛠️
+### Build and test 🛠️
 
 ```sh
 git submodule update --init      # Eigen 3.4 (header-only, MPL2), in third_party/eigen
@@ -107,7 +287,7 @@ Needs a C++17 compiler (GCC 9+ / Clang 10+) and `make`. `make NATIVE=0` builds a
 The [sanitizer](#glossary-) build exists because memory bugs are like cockroaches: you never see
 just one. 🪳
 
-## Use a PyTorch model 🔥
+### Use a PyTorch model 🔥
 
 ```python
 # on Kaggle (or anywhere with torch), next to python/nnp_format.py and python/export_pytorch.py
@@ -152,7 +332,7 @@ size they will run at.
 The exporter refuses anything it doesn't understand rather than writing a file that would quietly
 give wrong answers. It's picky because it cares. 💅
 
-### Text: BERT, MiniLM, DistilBERT 📚
+#### Text: BERT, MiniLM, DistilBERT 📚
 
 ```python
 from transformers import AutoModel, AutoTokenizer
@@ -182,7 +362,7 @@ sees it. 🍰
 text models trained from raw bytes (`lang_id`, `spam`) use a byte tokenizer, so `neuralnet text` and
 `nn::make_text_encoder(model.tokenizer_config)` work the same way for them.
 
-### Detection 🎯
+#### Detection 🎯
 
 Detectors output decoded boxes `[batch, boxes, 5 + classes]` (see docs/FORMAT.md). C++ handles
 everything around them: image loading (JPEG/PNG/BMP via stb_image), [letterboxing](#glossary-),
@@ -215,7 +395,7 @@ bit grainy, so on smooth backgrounds it starts seeing squares everywhere. Traini
 detector designs (YOLOX, SSD, your own). Ultralytics YOLO code and weights are AGPL, and AGPL does
 not do casual relationships. 💍
 
-### Image classifiers and OCR 🔤
+#### Image classifiers and OCR 🔤
 
 ```sh
 build/release/neuralnet classify photo_quality.nnp photo.jpg --top 3    # metadata.classify: preprocess + labels
@@ -236,7 +416,7 @@ None of those lines were in training, and the font wasn't either. The OCR model 
 and CTC works out where each letter goes. It reads one cropped line; finding the lines in a full
 photo is on the [roadmap](#roadmap-%EF%B8%8F).
 
-### RNNs 🔁
+#### RNNs 🔁
 
 PyTorch's LSTM/GRU/RNN return `(output, state)`, which `nn.Sequential` can't pass along, so build
 with the drop-in versions in `export_pytorch` (normal PyTorch modules, `batch_first=True`):
@@ -255,7 +435,7 @@ train those in PyTorch. Dense chains can still train in C++. 👇
 PyTorch agree: `python3 kaggle/build_kernel.py && kaggle kernels push -p kaggle/kernel`, then
 `kaggle kernels output cuthbertlwinga/glnn-parity-check -p build/kaggle` and `python3 kaggle/verify.py build/kaggle`.
 
-## Train in C++ 🏋️
+### Train in C++ 🏋️
 
 The old-school way, straight out of *Neural Networks from Scratch*: 🌀
 
@@ -281,7 +461,7 @@ m.save("spiral.nnp");
 - **[Optimizers](#glossary-):** SGD (with momentum), Adagrad, RMSprop, Adam, all with learning-rate decay.
 - **Metrics:** categorical, binary and regression accuracy.
 
-## How fast? ⏱️
+### How fast is the C++ on bigger models? 🏎️
 
 One image or sentence at a time (batch 1), 4 CPU threads, no GPU:
 
@@ -296,11 +476,18 @@ One image or sentence at a time (batch 1), 4 CPU threads, no GPU:
 | EfficientNet-B0 | 43.1 ms |
 | ResNet-50 | 62.4 ms |
 
-The PHP version took a little longer. We don't talk about it. 🤐
+### Threads 🧵
+
+One [pool of worker threads](#glossary-) starts once and is shared. Big matrix multiplies are split
+across it; small ones stay on one thread, because spinning up threads for a tiny job is like booking
+a moving truck for one sock. 🧦 Set `NEURALNET_THREADS=N` to choose the count (default: all hardware
+threads). A `Model` keeps working buffers, so use one copy per thread when serving requests in parallel.
 
 ## Layout 🗂️
 
 ```
+php/            the PHP package: src/ (NeuralNet, Model, Turbo, Zoo, Tasks/, Php/ = pure-PHP engine),
+                bin/neuralnet (CLI), preload.php (FFI for web servers), tests/run.php, turbo.json
 include/neuralnet/   public headers (neuralnet.h includes everything; conv.h = CNN, recurrent.h = RNN,
                 graph.h = shortcuts/branches, transformer.h + tokenizer.h = text, detect.h = images, detection,
                 classification, ocr.h = text-line reading)
@@ -316,13 +503,6 @@ kaggle/         PyTorch parity check (parity_check.py), model zoo builder (model
 docs/FORMAT.md  .nnp file format
 ```
 
-## Threads 🧵
-
-One [pool of worker threads](#glossary-) starts once and is shared. Big matrix multiplies are split
-across it; small ones stay on one thread, because spinning up threads for a tiny job is like booking
-a moving truck for one sock. 🧦 Set `NEURALNET_THREADS=N` to choose the count (default: all hardware
-threads). A `Model` keeps working buffers, so use one copy per thread when serving requests in parallel.
-
 ## Roadmap 🗺️
 
 1. ~~Clean-up, fixes, tests~~ · ~~tensors, threading, model files, PyTorch export~~ (Phase 0-1) ✅
@@ -330,9 +510,10 @@ threads). A `Model` keeps working buffers, so use one copy per thread when servi
 3. ~~RNN: embedding, LSTM, GRU~~ (Phase 3) ✅
 4. ~~Graphs (ResNet, MobileNet, EfficientNet), detection, BERT-family transformers + tokenizer~~ ✅
 5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~ ✅
-6. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
-7. Serving: a long-running local service with models loaded once
-8. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
+6. ~~PHP gang again: pure-PHP engine + C++ turbo through FFI, Composer package~~ ✅ 🐘
+7. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
+8. Serving: a long-running local service with models loaded once
+9. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
 
 ## Glossary 📖
 
@@ -349,9 +530,11 @@ This README is dense, sorry. Here's every buzzword in one place, with somewhere 
 | **[Cosine similarity](https://en.wikipedia.org/wiki/Cosine_similarity)** | How much two vectors point the same way: 1 = same meaning, 0 = unrelated. |
 | **[CRNN](https://arxiv.org/abs/1507.05717) + [CTC](https://en.wikipedia.org/wiki/Connectionist_temporal_classification)** | The classic OCR recipe: a CNN plus an RNN reads a text line, and CTC lines up the predictions with letters without anyone marking where each letter is. |
 | **[Dropout](https://en.wikipedia.org/wiki/Dilution_(neural_networks))** | Randomly switches off neurons during training so the network can't just memorise. Does nothing at run time. |
+| **[FFI](https://www.php.net/manual/en/book.ffi.php)** | Foreign function interface: PHP's built-in way to call a C library directly. It's how the turbo works without a PHP extension. |
 | **[Eigen](https://eigen.tuxfamily.org)** | The C++ maths library neuralnet uses for fast matrix work. |
 | **[Embedding](https://en.wikipedia.org/wiki/Sentence_embedding)** | A list of numbers that captures meaning. Similar sentences get similar lists, which is how semantic search works. |
 | **[GRU](https://en.wikipedia.org/wiki/Gated_recurrent_unit) / [LSTM](https://en.wikipedia.org/wiki/Long_short-term_memory)** | RNN types with gates that decide what to remember and what to forget, so they handle long sequences. |
+| **[JIT](https://www.php.net/manual/en/opcache.configuration.php#ini.opcache.jit)** | Just-in-time compiler: PHP 8 can turn hot loops into machine code while running. Free speed for the pure-PHP engine. |
 | **[Inference](https://en.wikipedia.org/wiki/Statistical_inference)** | Running a trained model to get answers (as opposed to training it). |
 | **[IoU](https://en.wikipedia.org/wiki/Jaccard_index)** | Intersection over union: how much two boxes overlap, from 0 (not at all) to 1 (same box). |
 | **[Kaggle](https://www.kaggle.com)** | A site with free GPU notebooks. neuralnet's models are trained and checked there. |

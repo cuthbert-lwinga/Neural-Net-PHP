@@ -1,8 +1,11 @@
-# neuralnet model zoo
+# Neural-Net-PHP model zoo
 
-Pretrained models for neuralnet, each under a clearly permissive license. Download with
-`python3 python/nnp_zoo.py download NAME` (checks SHA-256), then run them with the `neuralnet` tool or the C++ API.
-Every model ships with test files: `neuralnet check MODEL TEST` confirms C++ gives the same answers as PyTorch.
+Pretrained models, each under a clearly permissive license. From PHP they download by themselves on
+first use (`NeuralNet::toxicity()`, ...; see the main README), or ahead of time with
+`vendor/bin/neuralnet download NAME`. Without PHP: `python3 python/nnp_zoo.py download NAME`, then the
+`neuralnet` tool or the C++ API. Every download is checked against its SHA-256.
+Every model ships with test files: `php php/tests/run.php` (both PHP engines) and `neuralnet check MODEL TEST` (C++)
+confirm they give the same answers as PyTorch.
 
 | model | what it does | size | license |
 |---|---|---|---|
@@ -89,7 +92,7 @@ Every model ships with test files: `neuralnet check MODEL TEST` confirms C++ giv
 
 - **Output:** probabilities [ham, spam]
 - **Use it for:** flag spammy SMS, comments and contact-form messages (English, trained on ~4.5k SMS: a starting point, fine-tune on your own data for best results)
-- **Try:** `printf 'WINNER! claim your prize now\n' | neuralnet text spam.nnp`
+- **Try:** `printf 'WINNER! You have won a 1000 cash prize. Call 09061701461 to claim now\n' | neuralnet text spam.nnp`
 - **Source:** trained in this notebook (neuralnet ByteCNN)
 - **License:** Apache-2.0 (weights); training data CC BY 4.0
 - **Attribution:** SMS Spam Collection, Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository (CC BY 4.0)

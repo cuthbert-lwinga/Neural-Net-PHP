@@ -1,0 +1,168 @@
+# Builds the C++ turbo (libneuralnet) for every platform, then runs the PHP tests on each one with
+# both engines. Pushing a tag turbo-vX.Y.Z also publishes the libraries to a GitHub release and
+# writes the php/turbo.json to commit (sizes + SHA-256s the PHP package checks downloads against).
+name: turbo
+
+on:
+  push:
+    branches: [main, php-gang]
+    tags: ['turbo-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # glibc 2.28+ (Debian 10, Ubuntu 18.10, RHEL 8 and newer)
+          - {platform: linux-x64,         runner: ubuntu-24.04,     image: quay.io/pypa/manylinux_2_28_x86_64,  arch: '-march=x86-64-v2'}
+          - {platform: linux-x64-avx2,    runner: ubuntu-24.04,     image: quay.io/pypa/manylinux_2_28_x86_64,  arch: '-march=x86-64-v3'}
+          - {platform: linux-arm64,       runner: ubuntu-24.04-arm, image: quay.io/pypa/manylinux_2_28_aarch64, arch: ''}
+          # Alpine (the official php:*-alpine Docker images)
+          - {platform: linux-musl-x64,    runner: ubuntu-24.04,     image: alpine:3.21, arch: '-march=x86-64-v2'}
+          - {platform: linux-musl-x64-avx2, runner: ubuntu-24.04,   image: alpine:3.21, arch: '-march=x86-64-v3'}
+          - {platform: linux-musl-arm64,  runner: ubuntu-24.04-arm, image: alpine:3.21, arch: ''}
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - name: build in ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD":/src -w /src ${{ matrix.image }} sh -ec '
+            if command -v apk >/dev/null; then apk add --no-cache g++ make >/dev/null; fi
+            make -j"$(nproc)" shared NATIVE=0 ARCH="${{ matrix.arch }}"
+            chown -R '"$(id -u):$(id -g)"' build'
+          mkdir -p out && cp build/release/libneuralnet.so out/
+          echo "exported symbols:"; nm -D --defined-only out/libneuralnet.so | grep ' T ' | awk '{print $3}' | tr '\n' ' '
+      - uses: actions/upload-artifact@v4
+        with: {name: '${{ matrix.platform }}', path: out/libneuralnet.so, if-no-files-found: error}
+
+  macos:
+    name: build ${{ matrix.platform }}
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: macos-arm64, cxx: 'clang++ -arch arm64 -mmacosx-version-min=11.0'}
+          - {platform: macos-x64,   cxx: 'clang++ -arch x86_64 -mmacosx-version-min=10.15'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - run: make -j"$(sysctl -n hw.ncpu)" shared NATIVE=0 CXX="${{ matrix.cxx }}"
+      - run: mkdir -p out && cp build/release/libneuralnet.dylib out/ && file out/libneuralnet.dylib
+      - uses: actions/upload-artifact@v4
+        with: {name: '${{ matrix.platform }}', path: out/libneuralnet.dylib, if-no-files-found: error}
+
+  windows:
+    name: build windows-x64
+    runs-on: windows-2022
+    defaults:
+      run: {shell: 'msys2 {0}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - uses: msys2/setup-msys2@v2
+        with: {msystem: MINGW64, install: 'mingw-w64-x86_64-gcc make', update: false}
+      - run: make -j"$(nproc)" shared NATIVE=0 ARCH="-march=x86-64-v2"
+      - name: no DLLs besides Windows' own
+        run: mkdir -p out && cp build/release/neuralnet.dll out/ && objdump -p out/neuralnet.dll | grep 'DLL Name'
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-x64, path: out/neuralnet.dll, if-no-files-found: error}
+
+  test:
+    name: php ${{ matrix.php }} on ${{ matrix.platform }}
+    needs: [linux, macos, windows]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-x64,      runner: ubuntu-24.04,     php: '8.1'}
+          - {platform: linux-x64-avx2, runner: ubuntu-24.04,     php: '8.4'}
+          - {platform: linux-arm64,    runner: ubuntu-24.04-arm, php: '8.3'}
+          - {platform: macos-arm64,    runner: macos-14,         php: '8.3'}
+          - {platform: macos-x64,      runner: macos-15-intel,   php: '8.2'}
+          - {platform: windows-x64,    runner: windows-2022,     php: '8.3'}
+    env:
+      NEURALNET_MODELS: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: '${{ matrix.php }}', extensions: 'ffi, gd, curl, opcache', ini-values: 'ffi.enable=1, memory_limit=2G', coverage: none}
+      - uses: actions/download-artifact@v4
+        with: {name: '${{ matrix.platform }}', path: 'php/lib/${{ matrix.platform }}'}
+      - uses: actions/cache@v4
+        with: {path: .models, key: 'models-${{ hashFiles(''models/zoo.json'') }}'}
+      - name: engine
+        run: php php/bin/neuralnet engine
+      - name: tests (both engines; the big text models only on turbo)
+        shell: bash
+        run: |
+          php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php --small
+          php php/tests/run.php --engine=cpp --only=minilm_l6,bge_small_en,toxicity
+
+  test-alpine:
+    name: php on ${{ matrix.platform }}
+    needs: [linux]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-musl-x64,   runner: ubuntu-24.04}
+          - {platform: linux-musl-arm64, runner: ubuntu-24.04-arm}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: '${{ matrix.platform }}', path: 'php/lib/${{ matrix.platform }}'}
+      - uses: actions/cache@v4
+        with: {path: .models, key: 'models-${{ hashFiles(''models/zoo.json'') }}'}
+      - run: |
+          docker run --rm -v "$PWD":/src -w /src -e NEURALNET_MODELS=/src/.models php:8.3-cli-alpine sh -ec '
+            apk add --no-cache libffi-dev $PHPIZE_DEPS >/dev/null && docker-php-ext-install ffi >/dev/null
+            php php/bin/neuralnet engine
+            php -d memory_limit=2G php/tests/run.php --small
+            chown -R '"$(id -u):$(id -g)"' .models'
+
+  release:
+    name: publish turbo release
+    if: startsWith(github.ref, 'refs/tags/turbo-v')
+    needs: [test, test-alpine]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: artifacts}
+      - name: name the files per platform, write turbo.json
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          mkdir -p dist
+          for d in artifacts/*/; do
+            p=$(basename "$d"); f=$(ls "$d"); ext="${f##*.}"
+            cp "$d/$f" "dist/neuralnet-$p.$ext"
+          done
+          python3 - "$tag" <<'PY'
+          import hashlib, json, os, sys
+          tag = sys.argv[1]
+          builds = {}
+          for f in sorted(os.listdir("dist")):
+              data = open(f"dist/{f}", "rb").read()
+              platform = f[len("neuralnet-"):].rsplit(".", 1)[0]
+              builds[platform] = {"file": f, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          manifest = {"format": "neuralnet-turbo", "version": tag.removeprefix("turbo-v"),
+                      "base_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/", "builds": builds}
+          json.dump(manifest, open("dist/turbo.json", "w"), indent=1)
+          print(json.dumps(manifest, indent=1))
+          PY
+      - name: release
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "C++ turbo ${GITHUB_REF_NAME#turbo-v}" --notes "Prebuilt libneuralnet for Neural-Net-PHP. \`vendor/bin/neuralnet turbo\` picks the right one; commit dist/turbo.json as php/turbo.json." --latest=false

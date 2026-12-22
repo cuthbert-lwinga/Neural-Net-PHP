@@ -1,19 +1,19 @@
 {
  "format": "nnp-zoo",
  "version": 1,
- "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/",
+ "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/",
  "models": {
   "minilm_l6": {
    "file": "minilm_l6.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/minilm_l6.nnp",
    "size": 90567488,
-   "sha256": "3e598b38fb334c48656af88a7c7509457ca1c3907729441f8576b70c6bb5427d",
+   "sha256": "2abd91ac88353a4d0c03e92846b7ee7c14f35dae6e096f7f573b71c3df25ea5c",
    "tests": [
     {
      "file": "minilm_l6_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/minilm_l6_test.nnp",
      "size": 16832,
-     "sha256": "54eed64197388fabf1980c70a79f53cb17c965ac3d71436f8e68d7abed45ff7e"
+     "sha256": "be23cf8f06771fba375506455b598a59db22a74a578eedac6f6922811ce8a266"
     }
    ],
    "title": "all-MiniLM-L6-v2 sentence embeddings",
@@ -27,15 +27,15 @@
   },
   "bge_small_en": {
    "file": "bge_small_en.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/bge_small_en.nnp",
    "size": 133166912,
-   "sha256": "4e2f435214e48e3e000e6b6a76f93fef1cd8b7f6d9488b9040cb2b565b71c9e7",
+   "sha256": "90774b3cd6187ba5951f8727f539d98b68bec7c7fccab81b8d7adce76839c559",
    "tests": [
     {
      "file": "bge_small_en_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/bge_small_en_test.nnp",
      "size": 16832,
-     "sha256": "a42019f90010e1abe57d72f44bbcf4dc560d5103c2ac6c7ae434686f8f233dec"
+     "sha256": "2de6c58ead58e6aad0e1976fbaad4fedca54eed44878101a7d145c1c5a44f96e"
     }
    ],
    "title": "BGE small English v1.5 embeddings",
@@ -49,15 +49,15 @@
   },
   "toxicity": {
    "file": "toxicity.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/toxicity.nnp",
    "size": 438266520,
-   "sha256": "1bab879f3c534c6f99aa31086b8cb46cd98a2ee6a517404705d40e0c561237c7",
+   "sha256": "89797c830948c03ddaad217b3314653e00a04bbd5fd99e576a55d08dfc02b106",
    "tests": [
     {
      "file": "toxicity_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/toxicity_test.nnp",
      "size": 2040,
-     "sha256": "2013e608c2b2c137fcd20b97ab890fea3179fc52b109aa2c52900dc3b1052f32"
+     "sha256": "e7ea62a3edcfa8f24f9f305fb8f68c265d5505d9b881260e8346337265ec4bdb"
     }
    ],
    "title": "Detoxify (original) toxicity classifier",
@@ -74,31 +74,31 @@
   },
   "blazeface": {
    "file": "blazeface.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/blazeface.nnp",
    "size": 532864,
-   "sha256": "24086e0a2c4e2dc6436adc6b31d008e4398e3bce906117c62b83defb503834d9",
+   "sha256": "659fb8828cfdf31f3ce63383232cf56a959a8017572d6019f61f9c8b2f793cef",
    "tests": [
     {
      "file": "blazeface_test_a.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_a.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/blazeface_test_a.nnp",
      "size": 784228,
-     "sha256": "8dce9d9ad5f2bb33d873185b0530264190a2076c8c4b6c1e766793f5168ddf11"
+     "sha256": "9f04a0cb64189a2cb58b974ebd2a889d0a1cc63827a00477e9faad2f12555a23"
     },
     {
      "file": "blazeface_test_preprocess.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/blazeface_test_preprocess.nnp",
      "size": 196928,
-     "sha256": "137b365fa2823d4bea3a09c5d5864b22c641c79a7d4a7c7cc9b1e7e0f5b8448c"
+     "sha256": "78ea2a55a5a6a2f52c4f261fa887af1a8e84057c12daa0c56b94dd76b79e6fb4"
     },
     {
      "file": "blazeface_astronaut.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_astronaut.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/blazeface_astronaut.png",
      "size": 424520,
      "sha256": "2418889d0d83962d51facc3832b55cf1849690018a1e873d1c551146555cd02f"
     },
     {
      "file": "blazeface_e2e.json",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_e2e.json",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/blazeface_e2e.json",
      "size": 298,
      "sha256": "e436d99dacc4720bee53185e4fa8c07a42805c9fe0a1dbc2eb6e4db504025e11"
     }
@@ -117,15 +117,15 @@
   },
   "lang_id": {
    "file": "lang_id.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/lang_id.nnp",
    "size": 1129152,
-   "sha256": "eb3f293c4410b41dbbfb6a240e852708517b2c98d886859dcca215e918488ad1",
+   "sha256": "aa31327198544c777a4762b570ffdcad7c9d4af858f0d462e9029c908137d4b4",
    "tests": [
     {
      "file": "lang_id_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/lang_id_test.nnp",
      "size": 4288,
-     "sha256": "1cc109eb2b3d0328aebc0576baa19270f3eade5ca5bcaaad978ff9657d88d3a3"
+     "sha256": "4aea83edb6a75307a0b0058ebd2e7fce51081bb8dcc6ccfb12673f19af4bf835"
     }
    ],
    "title": "Language identification (32 languages)",
@@ -212,15 +212,15 @@
   },
   "spam": {
    "file": "spam.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/spam.nnp",
    "size": 563528,
-   "sha256": "28df1a0a2481992bb59fbee79e9f1fd8f7302899cc085c6b41fb387f773cc52e",
+   "sha256": "7dddfac16b71bc815c5bb42977002659c00eccdab3d058382bf8ad396112c5f6",
    "tests": [
     {
      "file": "spam_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/spam_test.nnp",
      "size": 25648,
-     "sha256": "b2341bef80a7a48cee044f68a369d3666a274929c6ac7f24272862b8c7d82eed"
+     "sha256": "6220b21be98c3e77ed008abf2b515dad7cac002d7137c01a0155830a5eeaaa7c"
     }
    ],
    "title": "Short-message spam classifier",
@@ -241,19 +241,19 @@
   },
   "har": {
    "file": "har.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/har.nnp",
    "size": 300376,
-   "sha256": "ea6ba5a4bad42f60c43c7b40f134f09fc07c7b944df7cae030f2a546efc8d27a",
+   "sha256": "04c245e2c5b14cce0ba8ce0f95fc58cc84ffdc8662ea4be1887a472fa4c31262",
    "tests": [
     {
      "file": "har_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/har_test.nnp",
      "size": 1186176,
-     "sha256": "d8204b14be20298def39addcd75a9591b4cc01ea97380606813f49ea9ed2337a"
+     "sha256": "0ea1335a47efe7dbd84e476919b1008693ee4cfead20d4aa5a74283337ea6728"
     },
     {
      "file": "har_labels.json",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har_labels.json",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/har_labels.json",
      "size": 768,
      "sha256": "7c1bd9ee0843f179a79344c2f12fa9b2b899d1a1cb0bac7c1d955a47bf8f24a8"
     }
@@ -274,67 +274,67 @@
   },
   "ocr_line": {
    "file": "ocr_line.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line.nnp",
    "size": 13200976,
-   "sha256": "657ad74ac2c8b25a8d6366f2cc1cd9e6ad40b6f401aed1a92778e72ccc5ffe8c",
+   "sha256": "973fd985915a7e88f06a1cfd9b92d6a852ca8bf1bf2252ead0e7a301ebe9129b",
    "tests": [
     {
      "file": "ocr_line_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_test.nnp",
      "size": 146304,
-     "sha256": "db7f8998f22a1e655428e595d195bcbc64ba8478133f7d1f5f2d2fec6ebc38dd"
+     "sha256": "13d729a6e7cb5fdac2b66a4a0c540259efc9f1264d696c5ac17da2cb8a6079f7"
     },
     {
      "file": "ocr_line_test_images.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test_images.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_test_images.nnp",
      "size": 768,
-     "sha256": "d9bf9a25bf8e215482daebf74a8d24ce8844ab86c6c2b4e974285e52e4cb6e7b"
+     "sha256": "a787536bfd866487324eb8ec14475fe821d97dbdea83dd4db4069248e659a8c1"
     },
     {
      "file": "ocr_line_sample_0.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_0.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_0.png",
      "size": 18979,
      "sha256": "297f294b0fe099e72b4b789dfbc7327ed9f827627c686422849df1abba8170b7"
     },
     {
      "file": "ocr_line_sample_1.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_1.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_1.png",
      "size": 54480,
      "sha256": "3bd83833277e81716e57dcd2d3a90c4ab71156d32255cf48a3acfb5c3c633aa0"
     },
     {
      "file": "ocr_line_sample_2.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_2.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_2.png",
      "size": 9687,
      "sha256": "07cc60b518865184a56314bcd2629ec94098a0fbb0a8457e456836d1f93297cf"
     },
     {
      "file": "ocr_line_sample_3.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_3.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_3.png",
      "size": 6030,
      "sha256": "d705de736d420614e79eba75c2a634816ec259eb674e136497eb4d00935efb78"
     },
     {
      "file": "ocr_line_sample_4.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_4.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_4.png",
      "size": 7932,
      "sha256": "082e33f918a07411e8641308bdf3b17737b20cab925018a0eb1b0e64c6fc55d3"
     },
     {
      "file": "ocr_line_sample_5.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_5.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_5.png",
      "size": 61424,
      "sha256": "07915c1233aefd65bf382fc49f48d9bb3ef7e411c99b2ac3dae83b816458559d"
     },
     {
      "file": "ocr_line_sample_6.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_6.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_6.png",
      "size": 14193,
      "sha256": "ca329a0cd6c1db83de9b480e273711d4b4267920d47962138c2b9756648a9ae8"
     },
     {
      "file": "ocr_line_sample_7.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_sample_7.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/ocr_line_sample_7.png",
      "size": 14880,
      "sha256": "0991593ab1dfc941bf42b0f43fdab70d7bd44280b1514c44ddfaf9d3f4566693"
     }
@@ -368,25 +368,25 @@
   },
   "photo_quality": {
    "file": "photo_quality.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/photo_quality.nnp",
    "size": 6087248,
-   "sha256": "bb1da9dd6595c539dd1f507a1f698d56c745572330fdb52f983be337e84e3aab",
+   "sha256": "e3e78ae4368bd2eedfbe2a3efdefb83b8034cfb9e2f33a7af02ed2174f0701bb",
    "tests": [
     {
      "file": "photo_quality_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/photo_quality_test.nnp",
      "size": 7225920,
-     "sha256": "057b81ce33e45ddbdb2451686c61013c427ef1d4862361b60308c71ee29f9b0d"
+     "sha256": "acb6121c97bce0001119122c52e278df55adddfebb5d323a91c795458400ea15"
     },
     {
      "file": "photo_quality_test_preprocess.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/photo_quality_test_preprocess.nnp",
      "size": 602432,
-     "sha256": "ad18ccca798c219071743d8298b2abe7193040ee22842da191d254302201e729"
+     "sha256": "7c04144120a1d1741fbd11c0b6e9e0fb2715fe716912d131e8cfe41c4e9a6428"
     },
     {
      "file": "photo_quality_coffee.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_coffee.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/photo_quality_coffee.png",
      "size": 449225,
      "sha256": "1b334876bab6bccddc821520b67fad5bceaaf3c454885b75cdc126b7ebfe9576"
     }
@@ -406,31 +406,31 @@
   },
   "doodle": {
    "file": "doodle.nnp",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/doodle.nnp",
    "size": 7721504,
-   "sha256": "0206523b6377e9eac3fae75a845b6728d25a4d5cd37d8ac3c35420b522cfd240",
+   "sha256": "85487d3aff2ab8c93516e64f45d94b2952cf77faa91f0764e385b4789eba1b6d",
    "tests": [
     {
      "file": "doodle_test.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/doodle_test.nnp",
      "size": 612736,
-     "sha256": "99e21f7b4ba75c7bbb02b12edf79e453128ad1954526bdf4437aee3158d5abd1"
+     "sha256": "ef208f8e6fff4b759391675890aa917a4af26267c497f595739edbcfd51ad534"
     },
     {
      "file": "doodle_test_preprocess.nnp",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/doodle_test_preprocess.nnp",
      "size": 9728,
-     "sha256": "25a24f2be2d4f2ab69be2c303a378989d97aaad43ae38dee28559ff3cf983d0f"
+     "sha256": "adbe82bcbbeef938bda361fe32d492cebdc7493dbd0d372fc22232a9b944e51c"
     },
     {
      "file": "doodle_labels.json",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_labels.json",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/doodle_labels.json",
      "size": 240,
      "sha256": "469515eed9f7b31b24006c82d7842bfb72ad3df5c32df2679670479a3e8492f3"
     },
     {
      "file": "doodle_sample.png",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_sample.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/doodle_sample.png",
      "size": 17073,
      "sha256": "e164cf97efee8a9e5dfc2ba8f898447ee317d82a15374a3fef4f6f023474a14c"
     }
