@@ -1,11 +1,11 @@
-"""Read and write .gnn files (glnn models and test vectors) with only the Python standard library.
+"""Read and write .nnp files (neuralnet models and test vectors) with only the Python standard library.
 
-The same byte layout as include/glnn/format.h; see docs/FORMAT.md.
+The same byte layout as include/neuralnet/format.h; see docs/FORMAT.md.
 
-    from glnn_format import write_file, read_file
-    write_file("x.gnn", {"format": "glnn-test", "input": "input", "expected": "expected"},
+    from nnp_format import write_file, read_file
+    write_file("x.nnp", {"format": "nnp-test", "input": "input", "expected": "expected"},
                {"input": ([2, 3], [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]), "expected": ([2, 1], b"...float32 bytes...")})
-    header, tensors = read_file("x.gnn")      # tensors: name -> (shape, array('f'))
+    header, tensors = read_file("x.nnp")      # tensors: name -> (shape, array('f'))
 
 Tensor data may be given as any iterable of numbers, an array('f'), or raw little-endian float32
 bytes (e.g. numpy_array.astype('<f4').tobytes()).
@@ -18,14 +18,15 @@ import sys
 import zlib
 from array import array
 
-MAGIC = b"GLNN"
+MAGIC = b"NNPF"
+LEGACY_MAGIC = b"GLNN"   # files written before the rename
 FORMAT_VERSION = 1
 ALIGN = 64
 RESERVED = ("tensors", "blob_size", "blob_crc32")
 MAX_HEADER = 64 << 20
 
 if array("f").itemsize != 4:
-    raise RuntimeError("glnn_format: this Python's array('f') is not 32-bit")
+    raise RuntimeError("nnp_format: this Python's array('f') is not 32-bit")
 
 
 def _align(n):
@@ -87,8 +88,8 @@ def read_file(path):
     """Returns (header without reserved keys, {name: (shape, array('f'))}). Raises ValueError on a bad file."""
     with open(path, "rb") as f:
         data = f.read()
-    if len(data) < 16 or data[:4] != MAGIC:
-        raise ValueError("%s: not a .gnn file" % path)
+    if len(data) < 16 or data[:4] not in (MAGIC, LEGACY_MAGIC):
+        raise ValueError("%s: not a .nnp file" % path)
     version, header_len = struct.unpack_from("<IQ", data, 4)
     if version == 0 or version > FORMAT_VERSION:
         raise ValueError("%s: format version %d is newer than this reader" % (path, version))

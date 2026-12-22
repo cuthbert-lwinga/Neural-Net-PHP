@@ -2,13 +2,13 @@
 // gradient dL/dpred (already divided by the batch size).
 #pragma once
 
-#include "glnn/tensor.h"
+#include "neuralnet/tensor.h"
 
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 class Loss {
 public:
@@ -56,4 +56,4 @@ public:
     std::unique_ptr<Loss> clone() const override { return std::make_unique<MeanAbsoluteError>(*this); }
 };
 
-}  // namespace glnn
+}  // namespace nn

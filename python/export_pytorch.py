@@ -1,8 +1,8 @@
-"""Export trained PyTorch models to .gnn files that glnn (C++) can load and run.
+"""Export trained PyTorch models to .nnp files that neuralnet (C++) can load and run.
 
     from export_pytorch import export_model, export_test_vectors
-    export_model(model, "model.gnn", input_shape=[-1, 3, 224, 224], metadata={"task": "photos"})
-    export_test_vectors(model, "model_test.gnn", X_test[:16])   # then: glnn check model.gnn model_test.gnn
+    export_model(model, "model.nnp", input_shape=[-1, 3, 224, 224], metadata={"task": "photos"})
+    export_test_vectors(model, "model_test.nnp", X_test[:16])   # then: neuralnet check model.nnp model_test.nnp
 
 export_model reads the model's structure with torch.fx, so it takes nn.Sequential and ordinary
 nn.Module classes with shortcuts and branches (ResNet, MobileNetV2/V3, EfficientNet, YOLO-style
@@ -45,9 +45,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.fx.passes.shape_prop import ShapeProp
 
-from glnn_format import write_file
+from nnp_format import write_file
 
-PRODUCER = "glnn export_pytorch 0.4.0 (torch %s)" % torch.__version__
+PRODUCER = "neuralnet export_pytorch 0.4.0 (torch %s)" % torch.__version__
 
 
 # ---------------------------------------------------------------- helper modules for training
@@ -166,7 +166,7 @@ def _pair_f(v):
     return list(v) if isinstance(v, (tuple, list)) else [v, v]
 
 
-# ---------------------------------------------------------------- leaf modules -> glnn layers
+# ---------------------------------------------------------------- leaf modules -> neuralnet layers
 
 _ACT_MODULES = [(nn.ReLU6, "relu6"), (nn.ReLU, "relu"), (nn.Sigmoid, "sigmoid"), (nn.Tanh, "tanh"), (nn.SiLU, "silu"),
                 (nn.Hardswish, "hardswish"), (nn.Hardsigmoid, "hardsigmoid")]
@@ -184,7 +184,7 @@ def _module_layer(m, in_shape, out_shape):
     if isinstance(m, nn.Linear):
         b = m.bias if m.bias is not None else torch.zeros(m.out_features)
         return {"type": "dense", "in_features": m.in_features, "out_features": m.out_features}, \
-            {"weight": m.weight.detach().t(), "bias": b}   # glnn uses [in, out]
+            {"weight": m.weight.detach().t(), "bias": b}   # neuralnet uses [in, out]
     if isinstance(m, (nn.Conv1d, nn.Conv2d)):
         dims = 1 if isinstance(m, nn.Conv1d) else 2
         b = m.bias if m.bias is not None else torch.zeros(m.out_channels)
@@ -257,7 +257,7 @@ def _module_layer(m, in_shape, out_shape):
         return {"type": "softmax"}, None
     if isinstance(m, nn.Flatten):
         return _flatten_entry(m.start_dim, m.end_dim, rank), None
-    raise NotImplementedError("glnn cannot export %s yet" % kind)
+    raise NotImplementedError("neuralnet cannot export %s yet" % kind)
 
 
 def _adaptive_entry(mode, dims, output_size, in_shape):
@@ -283,7 +283,7 @@ def _flatten_entry(start, end, rank):
     return entry
 
 
-# ---------------------------------------------------------------- fx graph -> glnn graph
+# ---------------------------------------------------------------- fx graph -> neuralnet graph
 
 class _Tracer(fx.Tracer):
     def is_leaf_module(self, m, qualname):
@@ -295,7 +295,7 @@ class _Tracer(fx.Tracer):
 
 
 class _T:
-    """A glnn layer output (index; -1 = model input)."""
+    """A neuralnet layer output (index; -1 = model input)."""
 
     def __init__(self, idx):
         self.idx = idx
@@ -318,7 +318,7 @@ class _Split:
 
 
 class _Dynamic:
-    """Sizes and shapes computed in forward (x.size(0), x.shape...); only usable where glnn
+    """Sizes and shapes computed in forward (x.size(0), x.shape...); only usable where neuralnet
     takes sizes from the traced shapes instead."""
 
 
@@ -659,7 +659,7 @@ class _Converter:
             return self.unary(x, entry)
 
         name = t if method else "%s.%s" % (getattr(t, "__module__", "?"), getattr(t, "__name__", t))
-        raise NotImplementedError("glnn cannot export %s %s yet" % ("method" if method else "function", name))
+        raise NotImplementedError("neuralnet cannot export %s %s yet" % ("method" if method else "function", name))
 
     def index(self, node, base, index):
         """x[...] with ints, slices, None and Ellipsis."""
@@ -730,7 +730,7 @@ def export_model(model, path, input_shape, metadata=None, fold_batchnorm=True, e
         layers, tensors = _Converter(gm, fold_batchnorm).run()
     finally:
         model.train(was_training)
-    header = {"format": "glnn-model", "producer": PRODUCER, "input_shape": input_shape, "layers": layers}
+    header = {"format": "nnp-model", "producer": PRODUCER, "input_shape": input_shape, "layers": layers}
     if metadata:
         header["metadata"] = metadata
     if tokenizer:
@@ -765,14 +765,14 @@ def export_byte_text_test_vectors(model, path, texts, tok, tolerance=1e-4):
     model.eval()
     with torch.no_grad():
         y = model.cpu()(ids)
-    write_file(path, {"format": "glnn-test", "producer": PRODUCER, "texts": list(texts), "expected": "expected",
+    write_file(path, {"format": "nnp-test", "producer": PRODUCER, "texts": list(texts), "expected": "expected",
                       "tolerance": float(tolerance)},
                {"expected_ids": (list(ids.shape), _f32(ids.float())), "expected": (list(y.shape), _f32(y))})
     return y
 
 
 def export_test_vectors(model, path, inputs, tolerance=1e-4):
-    """Runs model in eval mode on inputs and saves inputs + outputs, for `glnn check`.
+    """Runs model in eval mode on inputs and saves inputs + outputs, for `neuralnet check`.
     Integer inputs (token ids for an Embedding) are passed to the model as integers and saved as floats."""
     was_training = model.training
     model.eval()
@@ -783,7 +783,7 @@ def export_test_vectors(model, path, inputs, tolerance=1e-4):
             y = model.cpu()(x)
     finally:
         model.train(was_training)
-    write_file(path, {"format": "glnn-test", "producer": PRODUCER, "input": "input", "expected": "expected",
+    write_file(path, {"format": "nnp-test", "producer": PRODUCER, "input": "input", "expected": "expected",
                       "tolerance": float(tolerance)},
                {"input": (list(x.shape), _f32(x.float())), "expected": (list(y.shape), _f32(y))})
     return y
@@ -818,7 +818,7 @@ def decode_detections(output, conf=0.3, iou=0.5, max_det=300, keypoints=0):
 
 def export_detection_test_vectors(model, path, inputs, conf=0.3, iou=0.5, max_det=300, tolerance=1e-4, box_tolerance=1e-2,
                                   keypoints=0):
-    """Saves inputs, raw outputs and the boxes left after scoring + NMS, for `glnn check`."""
+    """Saves inputs, raw outputs and the boxes left after scoring + NMS, for `neuralnet check`."""
     was_training = model.training
     model.eval()
     try:
@@ -828,7 +828,7 @@ def export_detection_test_vectors(model, path, inputs, conf=0.3, iou=0.5, max_de
     finally:
         model.train(was_training)
     dets = decode_detections(y, conf, iou, max_det, keypoints)
-    write_file(path, {"format": "glnn-test", "kind": "detections", "producer": PRODUCER, "input": "input",
+    write_file(path, {"format": "nnp-test", "kind": "detections", "producer": PRODUCER, "input": "input",
                       "tolerance": float(tolerance), "box_tolerance": float(box_tolerance), "conf": float(conf),
                       "iou": float(iou), "max_det": int(max_det), "keypoints": int(keypoints)},
                {"input": (list(x.shape), _f32(x)), "expected_output": (list(y.shape), _f32(y)),
@@ -865,7 +865,7 @@ def preprocess_image(image_hwc_uint8, pre):
 def export_preprocess_test(path, image_file, image_hwc_uint8, pre, tolerance=1e-5):
     """Test file for C++ image loading + resizing: image_file (PNG, next to path) must hold image_hwc_uint8."""
     x, _, _ = preprocess_image(image_hwc_uint8, pre)
-    write_file(path, {"format": "glnn-test", "kind": "preprocess", "producer": PRODUCER, "image": image_file,
+    write_file(path, {"format": "nnp-test", "kind": "preprocess", "producer": PRODUCER, "image": image_file,
                       "tolerance": float(tolerance)}, {"expected": (list(x.shape), _f32(x))})
     return x
 
@@ -898,7 +898,7 @@ def ctc_greedy_decode(scores, charset):
 
 
 def export_ocr_test(model, path, image_files, images_hwc_uint8, ocr, confidence_tolerance=1e-3):
-    """Test file for `glnn check`: C++ must read the same text from the image files (next to path)."""
+    """Test file for `neuralnet check`: C++ must read the same text from the image files (next to path)."""
     model.eval()
     texts, confs = [], []
     with torch.no_grad():
@@ -906,7 +906,7 @@ def export_ocr_test(model, path, image_files, images_hwc_uint8, ocr, confidence_
             t, c = ctc_greedy_decode(model.cpu()(ocr_preprocess(img, ocr))[0], ocr["charset"])
             texts.append(t)
             confs.append(c)
-    write_file(path, {"format": "glnn-test", "kind": "ocr", "producer": PRODUCER, "images": list(image_files),
+    write_file(path, {"format": "nnp-test", "kind": "ocr", "producer": PRODUCER, "images": list(image_files),
                       "expected_texts": texts, "expected_confidence": confs,
                       "confidence_tolerance": float(confidence_tolerance)}, {})
     return texts, confs
@@ -1024,7 +1024,7 @@ def export_transformer(model, tokenizer, path, pooling="mean", normalize=False, 
         if output_activation not in ("sigmoid", "softmax"):
             raise ValueError("output_activation must be sigmoid or softmax")
         layer_list.append({"type": output_activation, "name": "layer%d" % len(layer_list)})
-    header = {"format": "glnn-model", "producer": PRODUCER, "input_shape": [-1, -1], "layers": layer_list,
+    header = {"format": "nnp-model", "producer": PRODUCER, "input_shape": [-1, -1], "layers": layer_list,
               "tokenizer": tokenizer_config(tokenizer, max_len)}
     if metadata:
         header["metadata"] = metadata
@@ -1033,7 +1033,7 @@ def export_transformer(model, tokenizer, path, pooling="mean", normalize=False, 
 
 
 def transformer_reference(model, encoded, pooling="mean", normalize=False, output_activation=None):
-    """What glnn computes, in PyTorch: model outputs for tokenizer(...) output `encoded`."""
+    """What neuralnet computes, in PyTorch: model outputs for tokenizer(...) output `encoded`."""
     encoder, kind, head, forced = _hf_parts(model)
     pooling = forced or pooling
     model.eval()
@@ -1056,13 +1056,13 @@ def transformer_reference(model, encoded, pooling="mean", normalize=False, outpu
 
 def export_text_test_vectors(model, tokenizer, path, texts, pooling="mean", normalize=False, max_length=None, tolerance=1e-4,
                             output_activation=None):
-    """Saves texts, the token ids Hugging Face makes from them and the model's outputs, for `glnn check`."""
+    """Saves texts, the token ids Hugging Face makes from them and the model's outputs, for `neuralnet check`."""
     c = _hf_parts(model)[0].config
     max_len = int(min(max_length or tokenizer.model_max_length, c.max_position_embeddings))
     enc = tokenizer(list(texts), padding=True, truncation=True, max_length=max_len, return_tensors="pt")
     y = transformer_reference(model, enc, pooling, normalize, output_activation)
     ids = enc["input_ids"].float()
-    write_file(path, {"format": "glnn-test", "producer": PRODUCER, "texts": list(texts), "expected": "expected",
+    write_file(path, {"format": "nnp-test", "producer": PRODUCER, "texts": list(texts), "expected": "expected",
                       "tolerance": float(tolerance)},
                {"expected_ids": (list(ids.shape), _f32(ids)), "expected": (list(y.shape), _f32(y))})
     return y

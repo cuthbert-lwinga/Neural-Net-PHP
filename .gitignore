@@ -3,7 +3,7 @@ kaggle/kernel/
 kaggle/kernel_zoo/
 *.o
 *.d
-*.gnn
-*.gnn.tmp
+*.nnp
+*.nnp.tmp
 .DS_Store
 __pycache__/

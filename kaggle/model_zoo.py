@@ -1,11 +1,11 @@
-"""Kaggle notebook body: build the public glnn model zoo.
+"""Kaggle notebook body: build the public neuralnet model zoo.
 
 Every model here is under a clearly permissive license (Apache-2.0 / MIT) or trained here on data
-with a permissive license (CC BY / CC0 / synthetic). Each one is exported to .gnn with test files,
+with a permissive license (CC BY / CC0 / synthetic). Each one is exported to .nnp with test files,
 and zoo_report.json records the source, license, attribution and measured accuracy for the model
 cards. Run locally afterwards: python3 -I kaggle/verify.py build/zoo
 
-Bundled by kaggle/build_kernel.py zoo (with python/glnn_format.py and python/export_pytorch.py).
+Bundled by kaggle/build_kernel.py zoo (with python/nnp_format.py and python/export_pytorch.py).
 """
 
 import bz2
@@ -36,7 +36,7 @@ OUT = "/kaggle/working/zoo" if os.path.isdir("/kaggle/working") else "zoo"
 TMP = "/kaggle/tmp" if os.path.isdir("/kaggle") else "zoo_tmp"
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(TMP, exist_ok=True)
-DEVICE = os.environ.get("GLNN_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = os.environ.get("NEURALNET_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
 report = {"torch": torch.__version__, "device": DEVICE, "models": {}, "errors": {}}
 torch.manual_seed(0)
 random.seed(0)
@@ -66,7 +66,7 @@ def card(name, **info):
 def fetch(url, name=None):
     path = os.path.join(TMP, name or url.split("/")[-1].split("?")[0])
     if not os.path.exists(path):
-        req = urllib.request.Request(url, headers={"User-Agent": "glnn-model-zoo"})
+        req = urllib.request.Request(url, headers={"User-Agent": "neuralnet-model-zoo"})
         with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
             while True:
                 chunk = r.read(1 << 20)
@@ -121,14 +121,14 @@ def _minilm():
     from transformers import AutoModel, AutoTokenizer
     src = "sentence-transformers/all-MiniLM-L6-v2"
     tok, model = AutoTokenizer.from_pretrained(src), AutoModel.from_pretrained(src).eval()
-    export_transformer(model, tok, OUT + "/minilm_l6.gnn", pooling="mean", normalize=True, max_length=256,
+    export_transformer(model, tok, OUT + "/minilm_l6.nnp", pooling="mean", normalize=True, max_length=256,
                        metadata={"task": "sentence embeddings", "dims": 384})
-    export_text_test_vectors(model, tok, OUT + "/minilm_l6_test.gnn", TEXTS_EN, pooling="mean", normalize=True, max_length=256)
+    export_text_test_vectors(model, tok, OUT + "/minilm_l6_test.nnp", TEXTS_EN, pooling="mean", normalize=True, max_length=256)
     card("minilm_l6", title="all-MiniLM-L6-v2 sentence embeddings", kind="text embedding", output="384-d unit vector",
          source="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2", license="Apache-2.0",
          attribution="sentence-transformers (Nils Reimers et al.), based on Microsoft MiniLM",
          use="semantic search, clustering, duplicate detection, RAG retrieval; cosine similarity = dot product",
-         cli="printf 'grilled chicken\\nchicken, grilled\\n' | glnn text minilm_l6.gnn")
+         cli="printf 'grilled chicken\\nchicken, grilled\\n' | neuralnet text minilm_l6.nnp")
 
 
 @section("bge_small_en")
@@ -136,15 +136,15 @@ def _bge():
     from transformers import AutoModel, AutoTokenizer
     src = "BAAI/bge-small-en-v1.5"
     tok, model = AutoTokenizer.from_pretrained(src), AutoModel.from_pretrained(src).eval()
-    export_transformer(model, tok, OUT + "/bge_small_en.gnn", pooling="cls", normalize=True, max_length=512,
+    export_transformer(model, tok, OUT + "/bge_small_en.nnp", pooling="cls", normalize=True, max_length=512,
                        metadata={"task": "sentence embeddings (retrieval)", "dims": 384,
                                  "query_prefix": "Represent this sentence for searching relevant passages: "})
-    export_text_test_vectors(model, tok, OUT + "/bge_small_en_test.gnn", TEXTS_EN, pooling="cls", normalize=True, max_length=512)
+    export_text_test_vectors(model, tok, OUT + "/bge_small_en_test.nnp", TEXTS_EN, pooling="cls", normalize=True, max_length=512)
     card("bge_small_en", title="BGE small English v1.5 embeddings", kind="text embedding", output="384-d unit vector",
          source="https://huggingface.co/BAAI/bge-small-en-v1.5", license="MIT", attribution="BAAI (Beijing Academy of Artificial Intelligence)",
          use="retrieval / semantic search (stronger than MiniLM on benchmarks); for short queries against passages, prefix the query "
              "with \"Represent this sentence for searching relevant passages: \"",
-         cli="printf 'how to cook rice\\n' | glnn text bge_small_en.gnn")
+         cli="printf 'how to cook rice\\n' | neuralnet text bge_small_en.nnp")
 
 
 # ================================================================ 3. toxicity (pretrained, Detoxify)
@@ -158,9 +158,9 @@ def _toxicity():
     model, tok = d.model.eval(), d.tokenizer
     labels = list(d.class_names)
     texts = TEXTS_EN + ["have a lovely day", "I will find you and hurt you", "what a stupid stupid question"]
-    export_transformer(model, tok, OUT + "/toxicity.gnn", max_length=256, output_activation="sigmoid",
+    export_transformer(model, tok, OUT + "/toxicity.nnp", max_length=256, output_activation="sigmoid",
                        metadata={"task": "toxicity (multi-label probabilities)", "labels": labels})
-    y = export_text_test_vectors(model, tok, OUT + "/toxicity_test.gnn", texts, max_length=256, output_activation="sigmoid", tolerance=1e-4)
+    y = export_text_test_vectors(model, tok, OUT + "/toxicity_test.nnp", texts, max_length=256, output_activation="sigmoid", tolerance=1e-4)
     ref = d.predict(texts)
     diff = max(abs(float(ref[k][i]) - float(y[i, j])) for j, k in enumerate(labels) for i in range(len(texts)))
     card("toxicity", title="Detoxify (original) toxicity classifier", kind="text classification (multi-label)",
@@ -169,7 +169,7 @@ def _toxicity():
          attribution="Unitary AI (Laura Hanu et al.); trained on the Jigsaw Toxic Comment Classification data (CC0)",
          metrics={"max_diff_vs_detoxify_library": diff},
          use="moderating comments and chat; English; flag when toxicity > ~0.5. Known biases toward identity terms (see Detoxify README)",
-         cli="printf 'you are an idiot\\nhave a nice day\\n' | glnn text toxicity.gnn")
+         cli="printf 'you are an idiot\\nhave a nice day\\n' | neuralnet text toxicity.nnp")
 
 
 # ================================================================ 4. BlazeFace face detector (pretrained, ported)
@@ -212,19 +212,19 @@ def _blazeface():
     kp_names = ["right_eye", "left_eye", "nose", "mouth", "right_ear", "left_ear"]
     meta = {"task": "face detection with 6 landmarks", "detection": {"preprocess": pre, "labels": ["face"], "conf": 0.75, "iou": 0.3,
                                                                        "max_det": 50, "keypoints": 6, "keypoint_names": kp_names}}
-    export_model(model, OUT + "/blazeface.gnn", input_shape=[-1, 3, 128, 128], metadata=meta)
+    export_model(model, OUT + "/blazeface.nnp", input_shape=[-1, 3, 128, 128], metadata=meta)
 
     from PIL import Image as PILImage
     from skimage import data as skdata
     astro = skdata.astronaut()                                   # NASA photo, public domain
     PILImage.fromarray(astro).save(OUT + "/blazeface_astronaut.png")
-    export_preprocess_test(OUT + "/blazeface_test_preprocess.gnn", "blazeface_astronaut.png", torch.from_numpy(astro), pre)
+    export_preprocess_test(OUT + "/blazeface_test_preprocess.nnp", "blazeface_astronaut.png", torch.from_numpy(astro), pre)
     xs = []
     for img in (astro, astro[:, ::-1].copy(), astro[50:400, 100:450].copy()):
         x, _, _ = preprocess_image(torch.from_numpy(img), pre)
         xs.append(x)
     X = torch.cat(xs)
-    dets = export_detection_test_vectors(model, OUT + "/blazeface_test_a.gnn", X, conf=0.75, iou=0.3, max_det=50, keypoints=6,
+    dets = export_detection_test_vectors(model, OUT + "/blazeface_test_a.nnp", X, conf=0.75, iou=0.3, max_det=50, keypoints=6,
                                          tolerance=1e-3, box_tolerance=2e-2)   # outputs are pixels (~0..128), not probabilities
     x, sx, sy = preprocess_image(torch.from_numpy(astro), pre)
     with torch.no_grad():
@@ -241,7 +241,7 @@ def _blazeface():
          metrics={"faces_found_in_test_images": int(len(dets))},
          use="fast face detection for selfie-style / front-camera photos (faces filling a good part of the image); blur faces, "
              "auto-crop avatars. Not designed for small faces in crowds",
-         cli="glnn detect blazeface.gnn photo.jpg")
+         cli="neuralnet detect blazeface.nnp photo.jpg")
 
 
 # ================================================================ byte-level text models (trained here)
@@ -335,20 +335,20 @@ def _lang_id():
     acc_short = float(np.mean([preds[i] == te_y[i] for i in short]))
     deploy = WithSoftmax(model.cpu()).eval()
     names = [LANGS[c] for c in codes]
-    export_model(deploy, OUT + "/lang_id.gnn", [-1, -1], tokenizer=tok,
+    export_model(deploy, OUT + "/lang_id.nnp", [-1, -1], tokenizer=tok,
                  metadata={"task": "language identification", "labels": names, "codes": codes})
     samples = ["Where is the train station?", "¿Dónde está la estación de tren?", "Où est la gare ?", "Wo ist der Bahnhof?",
                "Где вокзал?", "駅はどこですか？", "火车站在哪里？", "기차역이 어디예요?", "Kituo cha treni kiko wapi?",
                "Ga tàu ở đâu?", "Dov'è la stazione?", "Tren istasyonu nerede?", "x"]
-    export_byte_text_test_vectors(deploy, OUT + "/lang_id_test.gnn", samples, tok)
+    export_byte_text_test_vectors(deploy, OUT + "/lang_id_test.nnp", samples, tok)
     card("lang_id", title="Language identification (%d languages)" % len(codes), kind="text classification",
-         output="probabilities over: " + ", ".join(names), source="trained in this notebook (glnn ByteCNN, %d parameters)" %
+         output="probabilities over: " + ", ".join(names), source="trained in this notebook (neuralnet ByteCNN, %d parameters)" %
          sum(p.numel() for p in model.parameters()), license="Apache-2.0 (weights); training data CC BY 2.0 FR",
          attribution="Training sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR",
          metrics={"test_accuracy": round(acc, 4), "test_accuracy_texts_up_to_20_chars": round(acc_short, 4),
                   "per_language_accuracy": per, "train_seconds": secs, "sentences_per_language": counts},
          use="detect the language of a sentence or message; very short inputs (1-3 words) are naturally ambiguous",
-         cli="printf 'Wo ist der Bahnhof?\\n' | glnn text lang_id.gnn")
+         cli="printf 'Wo ist der Bahnhof?\\n' | neuralnet text lang_id.nnp")
 
 
 @section("spam")
@@ -373,16 +373,16 @@ def _spam():
     fp = sum(p == 1 and t == 0 for p, t in zip(preds, te_y))
     fn = sum(p == 0 and t == 1 for p, t in zip(preds, te_y))
     deploy = WithSoftmax(model.cpu()).eval()
-    export_model(deploy, OUT + "/spam.gnn", [-1, -1], tokenizer=tok, metadata={"task": "SMS / short message spam", "labels": ["ham", "spam"]})
-    export_byte_text_test_vectors(deploy, OUT + "/spam_test.gnn", TEXTS_EN + te_x[:20], tok)
+    export_model(deploy, OUT + "/spam.nnp", [-1, -1], tokenizer=tok, metadata={"task": "SMS / short message spam", "labels": ["ham", "spam"]})
+    export_byte_text_test_vectors(deploy, OUT + "/spam_test.nnp", TEXTS_EN + te_x[:20], tok)
     card("spam", title="Short-message spam classifier", kind="text classification", output="probabilities [ham, spam]",
-         source="trained in this notebook (glnn ByteCNN)", license="Apache-2.0 (weights); training data CC BY 4.0",
+         source="trained in this notebook (neuralnet ByteCNN)", license="Apache-2.0 (weights); training data CC BY 4.0",
          attribution="SMS Spam Collection, Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository (CC BY 4.0)",
          metrics={"test_accuracy": round(acc, 4), "spam_precision": round(tp / max(tp + fp, 1), 4),
                   "spam_recall": round(tp / max(tp + fn, 1), 4), "test_messages": len(te_y), "train_seconds": secs},
          use="flag spammy SMS, comments and contact-form messages (English, trained on ~4.5k SMS: a starting point, "
              "fine-tune on your own data for best results)",
-         cli="printf 'WINNER! claim your prize now\\n' | glnn text spam.gnn")
+         cli="printf 'WINNER! claim your prize now\\n' | neuralnet text spam.nnp")
 
 
 # ================================================================ 7. human activity recognition (trained here)
@@ -437,11 +437,11 @@ def _har():
         acc = float((model(Xte).argmax(-1) == yte).float().mean())
     names = ["walking", "walking_upstairs", "walking_downstairs", "sitting", "standing", "laying"]
     deploy = WithSoftmax(model).eval()
-    export_model(deploy, OUT + "/har.gnn", [-1, 9, -1], metadata={
+    export_model(deploy, OUT + "/har.nnp", [-1, 9, -1], metadata={
         "task": "human activity from phone accelerometer + gyroscope", "labels": names, "channels": signals,
         "sample_rate_hz": 50, "window": 128,
         "note": "body_acc = total_acc minus gravity (0.3 Hz Butterworth low-pass), units g; gyro in rad/s; phone on the waist"})
-    export_test_vectors(deploy, OUT + "/har_test.gnn", Xte[:256], tolerance=1e-5)
+    export_test_vectors(deploy, OUT + "/har_test.nnp", Xte[:256], tolerance=1e-5)
     with open(OUT + "/har_labels.json", "w") as f:
         json.dump(yte[:256].tolist(), f)
     card("har", title="Human activity recognition from phone sensors", kind="sensor sequence classification (1-D CNN + GRU)",
@@ -450,7 +450,7 @@ def _har():
          metrics={"test_accuracy": round(acc, 4), "test_windows": len(yte), "train_seconds": secs},
          use="classify 2.56 s windows (128 samples at 50 Hz) of accelerometer + gyroscope data: walking, stairs, sitting, standing, "
              "lying. Trained with the phone worn on the waist; other placements need fine-tuning",
-         cli="glnn predict har.gnn < windows.csv   # 9 x 128 values per row")
+         cli="neuralnet predict har.nnp < windows.csv   # 9 x 128 values per row")
 
 
 # ================================================================ 8. OCR text-line reader (trained here, synthetic)
@@ -622,21 +622,21 @@ def _ocr():
 
     acc_train_fonts, char_train_fonts = evaluate(train_fonts, 600, 77)
     acc_new_font, char_new_font = evaluate([test_font], 300, 78)
-    export_model(model, OUT + "/ocr_line.gnn", [-1, 1, 32, -1], metadata={"task": "read one line of printed text", "ocr": OCR})
+    export_model(model, OUT + "/ocr_line.nnp", [-1, 1, 32, -1], metadata={"task": "read one line of printed text", "ocr": OCR})
     rng = random.Random(5)
     first = ocr_preprocess(render_line(rng, "Protein 12.5g", train_fonts), OCR)[0]
     first = F.pad(first, (0, max(0, 160 - first.shape[-1])), mode="replicate")[..., :160]
     X = torch.stack([first] + [torch.randn(1, 32, 160) for _ in range(3)])
-    export_test_vectors(model, OUT + "/ocr_line_test.gnn", X, tolerance=1e-4)
+    export_test_vectors(model, OUT + "/ocr_line_test.nnp", X, tolerance=1e-4)
     from PIL import Image as PILImage
     files, imgs = [], []
     for i, text in enumerate(["Energy 250 kcal", "Protein 12.5g", "Total: $43.99", "2026-12-22 07:30", "Hello, World!",
-                              "Fat 3.1 g (5%)", "Sodium 480mg", "glnn reads text"]):
+                              "Fat 3.1 g (5%)", "Sodium 480mg", "neuralnet reads text"]):
         img = render_line(random.Random(100 + i), text, [test_font])
         PILImage.fromarray(img).save("%s/ocr_line_sample_%d.png" % (OUT, i))
         files.append("ocr_line_sample_%d.png" % i)
         imgs.append(torch.from_numpy(img))
-    texts, _ = export_ocr_test(model, OUT + "/ocr_line_test_images.gnn", files, imgs, OCR)
+    texts, _ = export_ocr_test(model, OUT + "/ocr_line_test_images.nnp", files, imgs, OCR)
     card("ocr_line", title="Printed text-line reader (CRNN + CTC)", kind="OCR recognition (CNN + bidirectional LSTM)",
          output="the text in a cropped single-line image", source="trained in this notebook on synthetic text lines",
          license="Apache-2.0 (weights); trained on synthetic renders of OFL / Apache / Bitstream Vera licensed fonts",
@@ -648,7 +648,7 @@ def _ocr():
          charset="".join(CHARSET),
          use="read printed text from a cropped line: labels, prices, numbers, dates, screenshots. Needs a crop of one line "
              "(no text detection included). Handwriting is out of scope",
-         cli="glnn ocr ocr_line.gnn line.png")
+         cli="neuralnet ocr ocr_line.nnp line.png")
 
 
 def edit_distance(a, b):
@@ -761,14 +761,14 @@ def _quality():
     pre = {"size": [224, 224], "resize": "stretch", "pad_value": 0.0, "scale": 1 / 255, "mean": [0, 0, 0], "std": [1, 1, 1],
            "channels": "rgb", "filter": "area"}
     deploy = WithSoftmax(model).eval()
-    export_model(deploy, OUT + "/photo_quality.gnn", [-1, 3, 224, 224], metadata={
+    export_model(deploy, OUT + "/photo_quality.nnp", [-1, 3, 224, 224], metadata={
         "task": "photo quality check", "classify": {"preprocess": pre, "labels": QUALITY}})
-    export_test_vectors(deploy, OUT + "/photo_quality_test.gnn", torch.stack([t[0] for t in test[:12]]), tolerance=1e-4)
+    export_test_vectors(deploy, OUT + "/photo_quality_test.nnp", torch.stack([t[0] for t in test[:12]]), tolerance=1e-4)
     from PIL import Image as PILImage
     from skimage import data as skdata
     coffee = skdata.coffee()
     PILImage.fromarray(coffee).save(OUT + "/photo_quality_coffee.png")
-    export_preprocess_test(OUT + "/photo_quality_test_preprocess.gnn", "photo_quality_coffee.png", torch.from_numpy(coffee), pre)
+    export_preprocess_test(OUT + "/photo_quality_test_preprocess.nnp", "photo_quality_coffee.png", torch.from_numpy(coffee), pre)
     card("photo_quality", title="Photo quality check (MobileNetV3-small)", kind="image classification",
          output="probabilities over: " + ", ".join(QUALITY), source="trained in this notebook (torchvision MobileNetV3-small architecture, "
          "no pretrained weights)", license="Apache-2.0 (weights); trained on public-domain scikit-image sample photos and procedural images",
@@ -776,7 +776,7 @@ def _quality():
          metrics={"synthetic_test_accuracy": round(acc, 4), "train_seconds": secs},
          use="give quick 'retake the photo' feedback on obviously blurry, dark or blown-out photos. Judged after shrinking to "
              "224 px, so slight blur in a large photo may pass. A starting point: fine-tune on your own uploads",
-         cli="glnn classify photo_quality.gnn photo.jpg")
+         cli="neuralnet classify photo_quality.nnp photo.jpg")
 
 
 # ================================================================ 10. doodle recognition (trained here, Quick, Draw!)
@@ -856,16 +856,16 @@ def _doodle():
     pre = {"size": [28, 28], "resize": "letterbox", "pad_value": 255.0, "scale": 1 / 255, "mean": [0, 0, 0], "std": [1, 1, 1],
            "channels": "rgb", "filter": "area"}
     deploy = WithSoftmax(model).eval()
-    export_model(deploy, OUT + "/doodle.gnn", [-1, 3, 28, 28], metadata={"task": "doodle recognition", "classify": {"preprocess": pre, "labels": DOODLES}})
+    export_model(deploy, OUT + "/doodle.nnp", [-1, 3, 28, 28], metadata={"task": "doodle recognition", "classify": {"preprocess": pre, "labels": DOODLES}})
     sample = (1.0 - Xte[::len(Xte) // 64][:64].float() / 255).repeat(1, 3, 1, 1)
-    export_test_vectors(deploy, OUT + "/doodle_test.gnn", sample, tolerance=1e-4)
+    export_test_vectors(deploy, OUT + "/doodle_test.nnp", sample, tolerance=1e-4)
     with open(OUT + "/doodle_labels.json", "w") as f:
         json.dump(Yte[::len(Xte) // 64][:64].tolist(), f)
     from PIL import Image as PILImage
     big = F.interpolate((1.0 - Xte[:1].float() / 255), size=(280, 280), mode="bilinear", align_corners=False)
     arr = (big[0, 0].clamp(0, 1) * 255).round().byte().numpy()
     PILImage.fromarray(np.stack([arr] * 3, -1)).save(OUT + "/doodle_sample.png")
-    export_preprocess_test(OUT + "/doodle_test_preprocess.gnn", "doodle_sample.png", torch.from_numpy(np.stack([arr] * 3, -1)), pre)
+    export_preprocess_test(OUT + "/doodle_test_preprocess.nnp", "doodle_sample.png", torch.from_numpy(np.stack([arr] * 3, -1)), pre)
     card("doodle", title="Doodle recognition (%d classes)" % len(DOODLES), kind="image classification (small ResNet)",
          output="probabilities over: " + ", ".join(DOODLES), source="trained in this notebook on Google's Quick, Draw! dataset",
          license="Apache-2.0 (weights); training data CC BY 4.0",
@@ -874,7 +874,7 @@ def _doodle():
                   "train_drawings": len(Ytr), "train_seconds": secs},
          use="guess what someone drew on a canvas (games, kids' apps, sketch search). Draw dark strokes on a light background; "
              "the image is shrunk to 28 x 28 with area averaging, so normal pen widths work",
-         cli="glnn classify doodle.gnn drawing.png")
+         cli="neuralnet classify doodle.nnp drawing.png")
 
 
 def run_one(name):
@@ -901,7 +901,7 @@ def main():
     for name in SECTIONS:
         tries = [DEVICE] + (["cpu"] if DEVICE == "cuda" else [])
         for dev in tries:
-            env = dict(os.environ, GLNN_DEVICE=dev, CUDA_LAUNCH_BLOCKING="1")
+            env = dict(os.environ, NEURALNET_DEVICE=dev, CUDA_LAUNCH_BLOCKING="1")
             subprocess.run([sys.executable, me, "--only", name], env=env)
             part_path = "%s/_part_%s.json" % (OUT, name)
             part = json.load(open(part_path)) if os.path.exists(part_path) else {"error": "no result (process died)", "models": {}}

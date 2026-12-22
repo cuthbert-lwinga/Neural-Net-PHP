@@ -1,12 +1,12 @@
-#include "glnn/ocr.h"
+#include "neuralnet/ocr.h"
 
-#include "glnn/graph.h"
+#include "neuralnet/graph.h"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 OcrSettings OcrSettings::from_json(const json::Value& v) {
     OcrSettings s;
@@ -73,4 +73,4 @@ OcrResult TextLineReader::read(const Image& line) {
     return ctc_greedy_decode(y.data(), y.dim(1), y.dim(2), settings);
 }
 
-}  // namespace glnn
+}  // namespace nn

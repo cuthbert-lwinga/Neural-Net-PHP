@@ -1,6 +1,6 @@
-#include "glnn/detect.h"
+#include "neuralnet/detect.h"
 
-#include "glnn/graph.h"
+#include "neuralnet/graph.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +26,7 @@
 #pragma GCC diagnostic pop
 #endif
 
-namespace glnn {
+namespace nn {
 
 // ============================================================================ images
 
@@ -240,4 +240,4 @@ std::vector<Detection> Detector::detect(const Image& image) {
     return dets;
 }
 
-}  // namespace glnn
+}  // namespace nn

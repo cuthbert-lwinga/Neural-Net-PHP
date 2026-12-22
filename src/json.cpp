@@ -1,11 +1,11 @@
-#include "glnn/json.h"
+#include "neuralnet/json.h"
 
 #include <cctype>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
 
-namespace glnn::json {
+namespace nn::json {
 
 namespace {
 
@@ -336,4 +336,4 @@ void Value::dump_to(std::string& out, int indent, int depth) const {
 
 Value Value::parse(const std::string& text) { return Parser(text).parse_document(); }
 
-}  // namespace glnn::json
+}  // namespace nn::json

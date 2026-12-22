@@ -1,5 +1,5 @@
-// glnn test suite. No framework: each TEST registers itself; failures print and set the exit code.
-#include "glnn/glnn.h"
+// neuralnet test suite. No framework: each TEST registers itself; failures print and set the exit code.
+#include "neuralnet/neuralnet.h"
 
 #include <atomic>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace glnn;
+using namespace nn;
 
 namespace {
 
@@ -379,7 +379,7 @@ TEST(save_load_gives_identical_predictions) {
     m.add<Softmax>();
     m.set_input_shape({-1, 6});
     m.metadata["note"] = "unit test";
-    const std::string path = tmp_path("roundtrip.gnn");
+    const std::string path = tmp_path("roundtrip.nnp");
     m.save(path);
     Model l = Model::load(path);
     Tensor X = random_tensor({10, 6});
@@ -402,7 +402,7 @@ TEST(damaged_files_are_rejected_cleanly) {
     Model m;
     m.add<Dense>(3, 2);
     m.add<Softmax>();
-    const std::string path = tmp_path("damage.gnn");
+    const std::string path = tmp_path("damage.nnp");
     m.save(path);
     std::ifstream in(path, std::ios::binary);
     const std::string good((std::istreambuf_iterator<char>(in)), {});
@@ -414,7 +414,7 @@ TEST(damaged_files_are_rejected_cleanly) {
     b = good; b[b.size() - 1] ^= 0x55; write(b);    CHECK_THROWS(Model::load(path));   // checksum
     b = good; b[8] = '\xff'; b[9] = '\xff'; b[10] = '\xff'; write(b); CHECK_THROWS(Model::load(path)); // header length
     write("");                                      CHECK_THROWS(Model::load(path));
-    CHECK_THROWS(Model::load(tmp_path("does-not-exist.gnn")));
+    CHECK_THROWS(Model::load(tmp_path("does-not-exist.nnp")));
 }
 
 TEST(shape_mismatches_are_explained) {
@@ -735,7 +735,7 @@ TEST(cnn_and_rnn_models_save_load_and_refuse_training) {
 
     for (Model* m : {&cnn, &rnn}) {
         for (size_t i = 0; i < m->size(); ++i) randomize_params(m->layer(i), 0.3f);
-        const std::string path = tmp_path(m == &cnn ? "cnn.gnn" : "rnn.gnn");
+        const std::string path = tmp_path(m == &cnn ? "cnn.nnp" : "rnn.nnp");
         m->save(path);
         Model l = Model::load(path);
         const Tensor& x = m == &cnn ? img : tokens;
@@ -932,7 +932,7 @@ TEST(residual_graph_model_runs_saves_and_loads) {
     Tensor a17 = run(m.layer(17), run(m.layer(16), run(m.layer(15), run(m.layer(14), a13))));
     CHECK(a17.values() == out.values());
 
-    const std::string path = tmp_path("graph.gnn");
+    const std::string path = tmp_path("graph.nnp");
     m.save(path);
     Model l = Model::load(path);
     CHECK(l.predict(x).values() == out.values());
@@ -953,8 +953,8 @@ TEST(residual_graph_model_runs_saves_and_loads) {
     Tensor g({2, 4, 2}, 0.5f);
     Tensor gy = d.predict(g);
     CHECK(gy.shape() == (Shape{2, 4, 2}) && gy[2] == 12.0f && gy[8 + 7] == 12.0f && gy[0] == 4.0f);
-    d.save(tmp_path("const.gnn"));
-    CHECK(Model::load(tmp_path("const.gnn")).predict(g).values() == gy.values());
+    d.save(tmp_path("const.nnp"));
+    CHECK(Model::load(tmp_path("const.nnp")).predict(g).values() == gy.values());
 }
 
 // ================================================================ transformers and tokenizer
@@ -1087,8 +1087,8 @@ TEST(bert_encoder_matches_definition) {
     for (size_t i = 0; i < m.size(); ++i) for (const Param& p : m.layer(i).params()) *p.value = random_tensor(p.value->shape());
     m.set_input_shape({-1, -1});
     m.tokenizer_config = test_vocab_config();
-    m.save(tmp_path("bert.gnn"));
-    Model l = Model::load(tmp_path("bert.gnn"));
+    m.save(tmp_path("bert.nnp"));
+    Model l = Model::load(tmp_path("bert.nnp"));
     WordPieceTokenizer tok(l.tokenizer_config);
     Tensor ids = tok.encode_batch({"chicken burger", "the cafe!"});
     CHECK(l.predict(ids).values() == m.predict(ids).values());
@@ -1186,8 +1186,8 @@ TEST(nms_and_detector) {
     labels.push_back("square");
     det["labels"] = labels;
     m.metadata["detection"] = det;
-    m.save(tmp_path("det.gnn"));
-    Detector d(Model::load(tmp_path("det.gnn")));
+    m.save(tmp_path("det.nnp"));
+    Detector d(Model::load(tmp_path("det.nnp")));
     Image img;
     img.width = 20; img.height = 10;
     img.rgb.assign(600, 128);
@@ -1219,8 +1219,8 @@ TEST(pad_layer_matches_definition) {
     Model m;
     m.add<Pad>(std::vector<std::pair<int64_t, int64_t>>{{0, 0}, {1, 2}, {1, 2}}, 0.0f);
     m.set_input_shape({-1, 3, -1, -1});
-    m.save(tmp_path("pad.gnn"));
-    CHECK(Model::load(tmp_path("pad.gnn")).predict(x).values() == m.predict(x).values());
+    m.save(tmp_path("pad.nnp"));
+    CHECK(Model::load(tmp_path("pad.nnp")).predict(x).values() == m.predict(x).values());
 }
 
 TEST(detection_keypoints) {
@@ -1317,7 +1317,7 @@ TEST(area_resize_and_classifier) {
 }
 
 int main() {
-    std::printf("glnn tests (%zu threads)\n", ThreadPool::global().concurrency());
+    std::printf("neuralnet tests (%zu threads)\n", ThreadPool::global().concurrency());
     for (auto& t : registry()) {
         g_current = t.name;
         int before = g_failures;

@@ -1,4 +1,4 @@
-#include "glnn/thread_pool.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <atomic>
@@ -6,13 +6,13 @@
 #include <exception>
 #include <memory>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 thread_local bool tl_in_pool = false;
 
 size_t default_threads() {
-    if (const char* env = std::getenv("GLNN_THREADS")) {
+    if (const char* env = std::getenv("NEURALNET_THREADS")) {
         long n = std::strtol(env, nullptr, 10);
         if (n >= 1 && n <= 1024) return static_cast<size_t>(n);
     }
@@ -118,4 +118,4 @@ void ThreadPool::set_global_threads(size_t total_threads) {
     global_slot() = std::make_unique<ThreadPool>(total_threads > 0 ? total_threads - 1 : 0);
 }
 
-}  // namespace glnn
+}  // namespace nn

@@ -1,11 +1,11 @@
 // Built-in layers.
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
 #include <random>
 
-namespace glnn {
+namespace nn {
 
 // L1/L2 penalties for a Dense layer's weights and biases.
 struct DenseRegularization {
@@ -163,4 +163,4 @@ private:
     Shape in_shape_;
 };
 
-}  // namespace glnn
+}  // namespace nn

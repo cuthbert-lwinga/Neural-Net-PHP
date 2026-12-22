@@ -7,9 +7,9 @@
 // Runs trained models only (export with export_pytorch.export_transformer).
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
-namespace glnn {
+namespace nn {
 
 struct BertConfig {
     int64_t vocab_size = 0, hidden = 0, layers = 0, heads = 0, intermediate = 0, max_positions = 512;
@@ -47,4 +47,4 @@ public:
     std::vector<Block> blocks;
 };
 
-}  // namespace glnn
+}  // namespace nn

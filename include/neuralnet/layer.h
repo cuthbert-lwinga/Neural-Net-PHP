@@ -4,14 +4,14 @@
 // forward() until backward(), so layers may keep a pointer to their input instead of copying it.
 #pragma once
 
-#include "glnn/json.h"
-#include "glnn/tensor.h"
+#include "neuralnet/json.h"
+#include "neuralnet/tensor.h"
 
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 // A trainable tensor and its gradient. Optimizers update value using grad.
 struct Param {
@@ -61,4 +61,4 @@ public:
     std::string name;   // optional; used for weight names in saved files
 };
 
-}  // namespace glnn
+}  // namespace nn

@@ -1,11 +1,11 @@
 // Core maths used by the layers.
 #pragma once
 
-#include "glnn/tensor.h"
+#include "neuralnet/tensor.h"
 
 #include <functional>
 
-namespace glnn::ops {
+namespace nn::ops {
 
 // C = op(A) * op(B), or C += op(A) * op(B) when accumulate is true.
 // A is stored [M x K] (or [K x M] if trans_a), B is [K x N] (or [N x K] if trans_b),
@@ -23,4 +23,4 @@ void matmul(const Tensor& A, const Tensor& B, Tensor& out, bool trans_a = false,
 // enough for threads to pay off.
 void parallel_elements(int64_t n, const std::function<void(int64_t, int64_t)>& fn);
 
-}  // namespace glnn::ops
+}  // namespace nn::ops

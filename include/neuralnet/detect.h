@@ -1,7 +1,7 @@
 // Images and object detection.
 //
-//   glnn::Detector det(glnn::Model::load("detector.gnn"));      // settings from the file's metadata
-//   for (const glnn::Detection& d : det.detect(glnn::load_image("photo.jpg")))
+//   nn::Detector det(nn::Model::load("detector.nnp"));      // settings from the file's metadata
+//   for (const nn::Detection& d : det.detect(nn::load_image("photo.jpg")))
 //       printf("%s %.2f at %.0f,%.0f-%.0f,%.0f\n", det.labels[d.cls].c_str(), d.score, d.x1, d.y1, d.x2, d.y2);
 //
 // The model outputs [batch, boxes, 5 + classes] per candidate box: centre x, centre y, width,
@@ -10,13 +10,13 @@
 // suppression, and maps boxes back to the original image.
 #pragma once
 
-#include "glnn/model.h"
+#include "neuralnet/model.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 // 8-bit RGB image, rows top to bottom, pixels as R, G, B.
 struct Image {
@@ -99,4 +99,4 @@ public:
     size_t max_det = 300;
 };
 
-}  // namespace glnn
+}  // namespace nn

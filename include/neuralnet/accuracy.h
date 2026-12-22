@@ -1,13 +1,13 @@
 // Accuracy metrics: count how many predictions are right.
 #pragma once
 
-#include "glnn/tensor.h"
+#include "neuralnet/tensor.h"
 
 #include <memory>
 #include <string>
 #include <utility>
 
-namespace glnn {
+namespace nn {
 
 class Accuracy {
 public:
@@ -52,4 +52,4 @@ private:
     float precision_ = -1.0f;
 };
 
-}  // namespace glnn
+}  // namespace nn

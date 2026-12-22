@@ -1,10 +1,10 @@
-#include "glnn/loss.h"
+#include "neuralnet/loss.h"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -124,4 +124,4 @@ double MeanAbsoluteError::compute(const Tensor& pred, const Tensor& target, Tens
     return diff.abs().cast<double>().sum() / static_cast<double>(outputs * n);
 }
 
-}  // namespace glnn
+}  // namespace nn

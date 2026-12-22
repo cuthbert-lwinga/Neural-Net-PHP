@@ -1,14 +1,14 @@
-#include "glnn/conv.h"
+#include "neuralnet/conv.h"
 
-#include "glnn/ops.h"
-#include "glnn/thread_pool.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -496,4 +496,4 @@ json::Value LayerNorm::config() const {
     return c;
 }
 
-}  // namespace glnn
+}  // namespace nn

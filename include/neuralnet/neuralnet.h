@@ -1,0 +1,25 @@
+// Everything in one include.
+#pragma once
+
+#include "neuralnet/accuracy.h"
+#include "neuralnet/conv.h"
+#include "neuralnet/data.h"
+#include "neuralnet/detect.h"
+#include "neuralnet/format.h"
+#include "neuralnet/graph.h"
+#include "neuralnet/json.h"
+#include "neuralnet/layer.h"
+#include "neuralnet/layers.h"
+#include "neuralnet/loss.h"
+#include "neuralnet/model.h"
+#include "neuralnet/ocr.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/optimizer.h"
+#include "neuralnet/random.h"
+#include "neuralnet/recurrent.h"
+#include "neuralnet/tensor.h"
+#include "neuralnet/thread_pool.h"
+#include "neuralnet/tokenizer.h"
+#include "neuralnet/transformer.h"
+
+#define NEURALNET_VERSION "0.4.0"

@@ -1,6 +1,6 @@
-#include "glnn/random.h"
+#include "neuralnet/random.h"
 
-namespace glnn {
+namespace nn {
 
 namespace {
 std::mt19937_64& generator() {
@@ -12,4 +12,4 @@ std::mt19937_64& generator() {
 void set_seed(uint64_t seed) { generator().seed(seed); }
 std::mt19937_64& rng() { return generator(); }
 
-}  // namespace glnn
+}  // namespace nn

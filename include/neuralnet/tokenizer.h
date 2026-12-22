@@ -10,15 +10,15 @@
 //    "sep_token": "[SEP]", "pad_token": "[PAD]", "max_length": 512}
 #pragma once
 
-#include "glnn/json.h"
-#include "glnn/tensor.h"
+#include "neuralnet/json.h"
+#include "neuralnet/tensor.h"
 
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 // Turns texts into the [batch, tokens] id tensor a text model takes. make_text_encoder() picks the
 // implementation from the model file's "tokenizer" section ("type": "wordpiece" or "bytes").
@@ -65,4 +65,4 @@ private:
     std::string unk_;
 };
 
-}  // namespace glnn
+}  // namespace nn

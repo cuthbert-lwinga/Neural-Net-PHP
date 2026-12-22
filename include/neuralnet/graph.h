@@ -11,9 +11,9 @@
 // These layers run trained models; Model::train() refuses graphs and these layers.
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
-namespace glnn {
+namespace nn {
 
 // Shape two inputs broadcast to, NumPy/PyTorch rules (sizes are matched from the right; a size
 // of 1 stretches). -1 (unknown) is allowed.
@@ -180,4 +180,4 @@ public:
 void resize_bilinear(const float* src, int64_t in_h, int64_t in_w, float* dst, int64_t out_h, int64_t out_w,
                      bool align_corners, double scale_h = 0, double scale_w = 0);
 
-}  // namespace glnn
+}  // namespace nn

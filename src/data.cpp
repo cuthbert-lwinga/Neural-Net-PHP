@@ -1,12 +1,12 @@
-#include "glnn/data.h"
+#include "neuralnet/data.h"
 
-#include "glnn/random.h"
+#include "neuralnet/random.h"
 
 #include <cmath>
 #include <random>
 #include <stdexcept>
 
-namespace glnn::data {
+namespace nn::data {
 
 std::pair<Tensor, Tensor> spiral(int64_t samples, int classes) {
     if (classes < 1 || samples < classes) throw std::invalid_argument("spiral: need at least one sample per class");
@@ -40,4 +40,4 @@ std::pair<Tensor, Tensor> sine(int64_t samples) {
     return {std::move(X), std::move(y)};
 }
 
-}  // namespace glnn::data
+}  // namespace nn::data

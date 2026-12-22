@@ -3,7 +3,7 @@
     python3 -I kaggle/make_zoo_release.py build/zoo [--base-url URL]
 
 Writes models/zoo.json (files, sizes, SHA-256, licenses, metrics), models/README.md (one card per
-model) and NOTICE. The .gnn files themselves stay in build/zoo: upload them as release assets at
+model) and NOTICE. The .nnp files themselves stay in build/zoo: upload them as release assets at
 --base-url (default: the repository's GitHub release "models-v1"); they are too big for git.
 """
 
@@ -46,21 +46,21 @@ def main():
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     a = ap.parse_args()
     report = json.load(open(os.path.join(a.folder, "zoo_report.json")))
-    catalog = {"format": "glnn-zoo", "version": 1, "base_url": a.base_url, "models": {}}
-    cards = ["# glnn model zoo", "",
-             "Pretrained models for glnn, each under a clearly permissive license. Download with",
-             "`python3 python/glnn_zoo.py download NAME` (checks SHA-256), then run them with the `glnn` tool or the C++ API.",
-             "Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives the same answers as PyTorch.", "",
+    catalog = {"format": "nnp-zoo", "version": 1, "base_url": a.base_url, "models": {}}
+    cards = ["# neuralnet model zoo", "",
+             "Pretrained models for neuralnet, each under a clearly permissive license. Download with",
+             "`python3 python/nnp_zoo.py download NAME` (checks SHA-256), then run them with the `neuralnet` tool or the C++ API.",
+             "Every model ships with test files: `neuralnet check MODEL TEST` confirms C++ gives the same answers as PyTorch.", "",
              "| model | what it does | size | license |", "|---|---|---|---|"]
     body = []
     names = [n for n in ORDER if n in report["models"]] + [n for n in report["models"] if n not in ORDER]
     for name in names:
         info = report["models"][name]
-        model_path = os.path.join(a.folder, name + ".gnn")
+        model_path = os.path.join(a.folder, name + ".nnp")
         if not os.path.exists(model_path):
             continue
         e = entry(model_path, a.base_url)
-        tests = sorted(glob.glob(os.path.join(a.folder, name + "_test*.gnn")))
+        tests = sorted(glob.glob(os.path.join(a.folder, name + "_test*.nnp")))
         assets = sorted(glob.glob(os.path.join(a.folder, name + "_*.png")) + glob.glob(os.path.join(a.folder, name + "_*.json")))
         e["tests"] = [entry(p, a.base_url) for p in tests + assets]
         e.update({k: info[k] for k in ("title", "kind", "output", "source", "license", "attribution", "use", "cli") if k in info})
@@ -82,7 +82,7 @@ def main():
         json.dump(catalog, f, indent=1, ensure_ascii=False)
     with open(os.path.join(ROOT, "models", "README.md"), "w") as f:
         f.write("\n".join(cards + body) + "\n")
-    notice = ["glnn", "Copyright 2026 Cuthbert Lwinga", "", "Licensed under the Apache License, Version 2.0 (see LICENSE).", "",
+    notice = ["neuralnet", "Copyright 2026 Cuthbert Lwinga", "", "Licensed under the Apache License, Version 2.0 (see LICENSE).", "",
               "Bundled third-party code:", "- Eigen (third_party/eigen): MPL-2.0", "- stb_image (third_party/stb): public domain / MIT", "",
               "Pretrained models distributed through the model zoo (models/zoo.json):"]
     for name, e in catalog["models"].items():

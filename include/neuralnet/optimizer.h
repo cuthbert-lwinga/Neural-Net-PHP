@@ -2,12 +2,12 @@
 // Per-parameter state (momentum, caches) is kept here, not in the layers.
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
 #include <string>
 #include <unordered_map>
 
-namespace glnn {
+namespace nn {
 
 class Optimizer {
 public:
@@ -69,4 +69,4 @@ public:
     double epsilon, beta_1, beta_2;
 };
 
-}  // namespace glnn
+}  // namespace nn

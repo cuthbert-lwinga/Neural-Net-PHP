@@ -1,10 +1,10 @@
-"""Make the README demo GIFs from glnn's real output (no faked results).
+"""Make the README demo GIFs from neuralnet's real output (no faked results).
 
-    python3 tools/make_demo_gifs.py MODELS_DIR [--glnn build/release/glnn] [--out docs/gifs]
+    python3 tools/make_demo_gifs.py MODELS_DIR [--neuralnet build/release/neuralnet] [--out docs/gifs]
 
-MODELS_DIR is the model zoo folder (build/zoo/zoo): it needs blazeface.gnn, ocr_line.gnn, doodle.gnn,
-toxicity.gnn and the sample images the zoo notebook saves next to them. Every box, landmark, letter
-and score drawn comes from running the glnn command-line tool. Needs Pillow (drawing only).
+MODELS_DIR is the model zoo folder (build/zoo/zoo): it needs blazeface.nnp, ocr_line.nnp, doodle.nnp,
+toxicity.nnp and the sample images the zoo notebook saves next to them. Every box, landmark, letter
+and score drawn comes from running the neuralnet command-line tool. Needs Pillow (drawing only).
 """
 
 import argparse
@@ -55,9 +55,9 @@ def caption_bar(img, text, sub=None):
 # ------------------------------------------------------------------ faces
 
 
-def face_gif(glnn, models, out):
+def face_gif(neuralnet, models, out):
     photo = os.path.join(models, "blazeface_astronaut.png")
-    dets, err = run_json_lines([glnn, "detect", os.path.join(models, "blazeface.gnn"), photo])
+    dets, err = run_json_lines([neuralnet, "detect", os.path.join(models, "blazeface.nnp"), photo])
     ms = err.strip().split(",")[-1].strip() if err.strip() else ""
     full = Image.open(photo).convert("RGB")
     # crop around the faces (2.6x their extent) so the landmarks are big enough to read
@@ -80,7 +80,7 @@ def face_gif(glnn, models, out):
         y = int(H * i / 12)
         d.rectangle([0, 0, W, y], fill=(63, 185, 80, 25))
         d.line([0, y, W, y], fill=ACCENT + (255,), width=2)
-        frames.append(caption_bar(f, "glnn detect blazeface.gnn", "scanning..."))
+        frames.append(caption_bar(f, "neuralnet detect blazeface.nnp", "scanning..."))
     for step in range(1, 7):                                   # boxes grow in, landmarks pop
         f = base.copy()
         d = ImageDraw.Draw(f)
@@ -123,10 +123,10 @@ def face_gif(glnn, models, out):
 # ------------------------------------------------------------------ OCR
 
 
-def ocr_gif(glnn, models, out):
+def ocr_gif(neuralnet, models, out):
     files = sorted(f for f in os.listdir(models) if f.startswith("ocr_line_sample_") and f.endswith(".png"))[:4]
     paths = [os.path.join(models, f) for f in files]
-    results, _ = run_json_lines([glnn, "ocr", os.path.join(models, "ocr_line.gnn")] + paths)
+    results, _ = run_json_lines([neuralnet, "ocr", os.path.join(models, "ocr_line.nnp")] + paths)
     W = 560
     rows = []
     for p, r in zip(paths, results):
@@ -140,7 +140,7 @@ def ocr_gif(glnn, models, out):
     def frame(upto_row, upto_char, sweep=None):
         f = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(f, "RGBA")
-        d.text((16, 10), "$ glnn ocr ocr_line.gnn *.png", font=font(15, mono=True), fill=DIM)
+        d.text((16, 10), "$ neuralnet ocr ocr_line.nnp *.png", font=font(15, mono=True), fill=DIM)
         for i, (im, text, conf) in enumerate(rows):
             y = 40 + i * row_h
             if i > upto_row:
@@ -169,9 +169,9 @@ def ocr_gif(glnn, models, out):
 # ------------------------------------------------------------------ doodle
 
 
-def doodle_gif(glnn, models, out):
+def doodle_gif(neuralnet, models, out):
     sample = os.path.join(models, "doodle_sample.png")
-    res, _ = run_json_lines([glnn, "classify", os.path.join(models, "doodle.gnn"), sample, "--top", "3"])
+    res, _ = run_json_lines([neuralnet, "classify", os.path.join(models, "doodle.nnp"), sample, "--top", "3"])
     top = res[0]["top"]
     img = Image.open(sample).convert("RGB").resize((240, 240), Image.LANCZOS)
     W, H = 560, 280
@@ -188,7 +188,7 @@ def doodle_gif(glnn, models, out):
         f = Image.new("RGB", (W, H), BG)
         f.paste(img, (20, 20))
         d = ImageDraw.Draw(f)
-        d.text((290, 24), "glnn classify doodle.gnn", font=font(13, mono=True), fill=DIM)
+        d.text((290, 24), "neuralnet classify doodle.nnp", font=font(13, mono=True), fill=DIM)
         for i, e in enumerate(top):
             y = 62 + i * 64
             d.text((290, y), e["label"], font=font(20, bold=i == 0), fill=FG if i == 0 else DIM)
@@ -204,10 +204,10 @@ def doodle_gif(glnn, models, out):
 # ------------------------------------------------------------------ toxicity
 
 
-def toxicity_gif(glnn, models, out):
+def toxicity_gif(neuralnet, models, out):
     texts = ["have a lovely day", "this burger is killer", "you are a complete idiot", "I will hurt you"]
     names = ["toxicity", "severe_toxicity", "obscene", "threat", "insult", "identity_attack"]
-    proc = subprocess.run([glnn, "text", os.path.join(models, "toxicity.gnn")], input="\n".join(texts) + "\n",
+    proc = subprocess.run([neuralnet, "text", os.path.join(models, "toxicity.nnp")], input="\n".join(texts) + "\n",
                           capture_output=True, text=True, check=True)
     scores = [[float(v) for v in line.split(",")] for line in proc.stdout.strip().splitlines()]
     W, H = 600, 70 + 62 * len(texts)
@@ -216,7 +216,7 @@ def toxicity_gif(glnn, models, out):
     def frame(upto, chars, show_tag):
         f = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(f)
-        d.text((16, 14), "$ glnn text toxicity.gnn", font=font(15, mono=True), fill=DIM)
+        d.text((16, 14), "$ neuralnet text toxicity.nnp", font=font(15, mono=True), fill=DIM)
         for i, (t, s) in enumerate(zip(texts, scores)):
             if i > upto:
                 break
@@ -240,8 +240,8 @@ def toxicity_gif(glnn, models, out):
 # ------------------------------------------------------------------ YOLO-style detector on "video"
 
 
-def yolo_gif(glnn, model, out, frames_n=40, W=384, H=256, seed=11):
-    """Shapes bounce around like a video; glnn's YOLOX-style detector (kaggle/parity_check.py) runs on every frame.
+def yolo_gif(neuralnet, model, out, frames_n=40, W=384, H=256, seed=11):
+    """Shapes bounce around like a video; neuralnet's YOLOX-style detector (kaggle/parity_check.py) runs on every frame.
     Scenes follow the detector's training recipe: flat colour + soft per-pixel noise, solid shapes."""
     import random
     import tempfile
@@ -293,7 +293,7 @@ def yolo_gif(glnn, model, out, frames_n=40, W=384, H=256, seed=11):
         im.save(path)
         scenes.append(im)
         paths.append(path)
-    dets, err = run_json_lines([glnn, "detect", model, "--conf", "0.5"] + paths)
+    dets, err = run_json_lines([neuralnet, "detect", model, "--conf", "0.5"] + paths)
     times = [float(line.rsplit(",", 1)[1].split()[0]) for line in err.strip().splitlines() if "boxes," in line]
     ms = sum(times) / max(len(times), 1)
     colours = {"circle": (56, 139, 253), "square": ACCENT, "triangle": GOLD}
@@ -312,7 +312,7 @@ def yolo_gif(glnn, model, out, frames_n=40, W=384, H=256, seed=11):
             lx = min(x1, W - tw - 8)
             d.rectangle([lx, ty, lx + tw + 8, ty + 18], fill=c)
             d.text((lx + 4, ty + 1), tag, font=font(13, bold=True), fill=BG)
-        frames.append(caption_bar(f, "glnn detect · %d found" % len(found), "%.0f ms/frame · CPU" % ms))
+        frames.append(caption_bar(f, "neuralnet detect · %d found" % len(found), "%.0f ms/frame · CPU" % ms))
         os.remove(path)
     os.rmdir(tmp)
     save_gif(frames, os.path.join(out, "yolo.gif"), 70, hold_last=70, colors=32)
@@ -321,16 +321,16 @@ def yolo_gif(glnn, model, out, frames_n=40, W=384, H=256, seed=11):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models")
-    ap.add_argument("--glnn", default="build/release/glnn")
+    ap.add_argument("--neuralnet", default="build/release/neuralnet")
     ap.add_argument("--out", default="docs/gifs")
-    ap.add_argument("--shapes", default="build/kaggle/shapes_det.gnn", help="YOLOX-style shapes detector from the parity check")
+    ap.add_argument("--shapes", default="build/kaggle/shapes_det.nnp", help="YOLOX-style shapes detector from the parity check")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if os.path.exists(a.shapes):
-        yolo_gif(a.glnn, a.shapes, a.out)
-    for fn, need in ((face_gif, "blazeface.gnn"), (ocr_gif, "ocr_line.gnn"), (doodle_gif, "doodle.gnn"), (toxicity_gif, "toxicity.gnn")):
+        yolo_gif(a.neuralnet, a.shapes, a.out)
+    for fn, need in ((face_gif, "blazeface.nnp"), (ocr_gif, "ocr_line.nnp"), (doodle_gif, "doodle.nnp"), (toxicity_gif, "toxicity.nnp")):
         if os.path.exists(os.path.join(a.models, need)):
-            fn(a.glnn, a.models, a.out)
+            fn(a.neuralnet, a.models, a.out)
         else:
             print("skip %s (no %s yet)" % (fn.__name__, need))
 

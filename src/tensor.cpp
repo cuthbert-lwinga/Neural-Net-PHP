@@ -1,10 +1,10 @@
-#include "glnn/tensor.h"
+#include "neuralnet/tensor.h"
 
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 int64_t shape_size(const Shape& shape) {
     if (shape.empty()) return 0;
@@ -83,4 +83,4 @@ void Tensor::gather_rows(const Tensor& src, const int64_t* indices, int64_t coun
     }
 }
 
-}  // namespace glnn
+}  // namespace nn

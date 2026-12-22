@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <random>
 
-namespace glnn {
+namespace nn {
 
 void set_seed(uint64_t seed);
 std::mt19937_64& rng();   // process-wide generator (not thread-safe; used on the main thread)
 
-}  // namespace glnn
+}  // namespace nn

@@ -5,9 +5,9 @@
 // yet, and Model::train() says so up front.
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
-namespace glnn {
+namespace nn {
 
 // Window settings for convolution and pooling. 1-D layers keep the height values at
 // their defaults (kernel 1, stride 1, padding 0, dilation 1) and use the width ones.
@@ -128,4 +128,4 @@ public:
     Tensor weight, bias;
 };
 
-}  // namespace glnn
+}  // namespace nn

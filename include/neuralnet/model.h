@@ -2,32 +2,32 @@
 // Each layer reads the layer before it (a chain), unless connect() gave it other inputs: then it
 // is a graph (shortcuts, branches), which runs trained models but can't be trained in C++.
 //
-//   glnn::Model m;
-//   m.add<glnn::Dense>(2, 64);  m.add<glnn::ReLU>();
-//   m.add<glnn::Dense>(64, 3);  m.add<glnn::Softmax>();
-//   m.set(std::make_unique<glnn::CategoricalCrossentropy>(), std::make_unique<glnn::Adam>(0.005),
-//         std::make_unique<glnn::CategoricalAccuracy>());
+//   nn::Model m;
+//   m.add<nn::Dense>(2, 64);  m.add<nn::ReLU>();
+//   m.add<nn::Dense>(64, 3);  m.add<nn::Softmax>();
+//   m.set(std::make_unique<nn::CategoricalCrossentropy>(), std::make_unique<nn::Adam>(0.005),
+//         std::make_unique<nn::CategoricalAccuracy>());
 //   m.train(X, y, {.epochs = 20, .batch_size = 64});
-//   m.save("spiral.gnn");
-//   auto loaded = glnn::Model::load("spiral.gnn");
-//   glnn::Tensor probs = loaded.predict(X_new);
+//   m.save("spiral.nnp");
+//   auto loaded = nn::Model::load("spiral.nnp");
+//   nn::Tensor probs = loaded.predict(X_new);
 //
 // A Model keeps working buffers, so one Model must not run forward/predict on two threads at
 // once. For parallel serving, give each thread its own copy (Model is copyable).
 #pragma once
 
-#include "glnn/accuracy.h"
-#include "glnn/json.h"
-#include "glnn/layer.h"
-#include "glnn/loss.h"
-#include "glnn/optimizer.h"
+#include "neuralnet/accuracy.h"
+#include "neuralnet/json.h"
+#include "neuralnet/layer.h"
+#include "neuralnet/loss.h"
+#include "neuralnet/optimizer.h"
 
 #include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 struct TrainOptions {
     int epochs = 1;
@@ -127,4 +127,4 @@ private:
     Tensor batch_x_, batch_y_;
 };
 
-}  // namespace glnn
+}  // namespace nn

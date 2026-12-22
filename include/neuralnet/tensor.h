@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 using Shape = std::vector<int64_t>;
 
@@ -76,4 +76,4 @@ private:
     std::vector<float> data_;
 };
 
-}  // namespace glnn
+}  // namespace nn

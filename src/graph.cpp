@@ -1,14 +1,14 @@
-#include "glnn/graph.h"
+#include "neuralnet/graph.h"
 
-#include "glnn/ops.h"
-#include "glnn/thread_pool.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <climits>
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -638,4 +638,4 @@ json::Value ReduceMean::config() const {
     return c;
 }
 
-}  // namespace glnn
+}  // namespace nn

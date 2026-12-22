@@ -1,9 +1,9 @@
-#include "glnn/optimizer.h"
+#include "neuralnet/optimizer.h"
 
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 void Optimizer::pre_update() {
     if (decay != 0.0) current_learning_rate = learning_rate / (1.0 + decay * static_cast<double>(iterations));
@@ -67,4 +67,4 @@ void Adam::update(const Param& p) {
                       ((s.b.arr() * v_corr).sqrt() + static_cast<float>(epsilon));
 }
 
-}  // namespace glnn
+}  // namespace nn

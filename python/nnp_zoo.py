@@ -1,12 +1,12 @@
-"""glnn model zoo: list, download and verify pretrained .gnn models. Python standard library only.
+"""neuralnet model zoo: list, download and verify pretrained .nnp models. Python standard library only.
 
-    python3 glnn_zoo.py list
-    python3 glnn_zoo.py download minilm_l6 [--dir models]     # fetches the .gnn (+ test files), checks SHA-256
-    python3 glnn_zoo.py info toxicity
+    python3 nnp_zoo.py list
+    python3 nnp_zoo.py download minilm_l6 [--dir models]     # fetches the .nnp (+ test files), checks SHA-256
+    python3 nnp_zoo.py info toxicity
 
-The catalogue is models/zoo.json in the glnn repository (or --catalog PATH/URL). Each entry has the
+The catalogue is models/zoo.json in the neuralnet repository (or --catalog PATH/URL). Each entry has the
 file's download URL, size and SHA-256, its license and attribution, and test files you can run with
-`glnn check MODEL TEST` to confirm C++ matches PyTorch on your machine.
+`neuralnet check MODEL TEST` to confirm C++ matches PyTorch on your machine.
 """
 
 import argparse
@@ -41,7 +41,7 @@ def download(url, path, expected_sha, size):
         print("  ok (cached)  %s" % os.path.basename(path))
         return
     tmp = path + ".part"
-    req = urllib.request.Request(url, headers={"User-Agent": "glnn-zoo"})
+    req = urllib.request.Request(url, headers={"User-Agent": "nnp-zoo"})
     with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
         done = 0
         while True:
@@ -86,7 +86,7 @@ def main():
     for f in files:
         download(f["url"], os.path.join(a.dir, f["file"]), f["sha256"], f.get("size"))
     print("license: %s\nattribution: %s" % (m["license"], m["attribution"]))
-    print("try: %s" % m.get("cli", "glnn info %s/%s" % (a.dir, m["file"])))
+    print("try: %s" % m.get("cli", "neuralnet info %s/%s" % (a.dir, m["file"])))
 
 
 if __name__ == "__main__":

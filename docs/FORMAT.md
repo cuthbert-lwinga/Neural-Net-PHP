@@ -1,13 +1,13 @@
-# .gnn file format (version 1)
+# .nnp file format (version 1)
 
 One container for **models** and **test vectors**: a JSON header plus named float32 tensors.
-Written by C++ (`include/glnn/format.h`) and by Python (`python/glnn_format.py`, standard library only).
+Written by C++ (`include/neuralnet/format.h`) and by Python (`python/nnp_format.py`, standard library only).
 
 ## Bytes
 
 | Offset | Size | Content |
 |---|---|---|
-| 0 | 4 | magic `GLNN` |
+| 0 | 4 | magic `NNPF` (files from before the rename start with `GLNN`; readers accept both) |
 | 4 | 4 | format version, uint32 little-endian (currently 1) |
 | 8 | 8 | header length in bytes, uint64 little-endian |
 | 16 | header length | header, UTF-8 JSON object |
@@ -27,12 +27,12 @@ Written by C++ (`include/glnn/format.h`) and by Python (`python/glnn_format.py`,
 `blob_crc32` is the standard CRC-32 (`zlib.crc32`) of the whole blob. Readers check the magic,
 version, header length, every tensor's bounds and the checksum before using anything.
 
-## Model files (`"format": "glnn-model"`)
+## Model files (`"format": "nnp-model"`)
 
 ```json
 {
-  "format": "glnn-model",
-  "producer": "glnn export_pytorch 0.4.0 (torch 2.x)",
+  "format": "nnp-model",
+  "producer": "neuralnet export_pytorch 0.4.0 (torch 2.x)",
   "input_shape": [-1, 64],
   "layers": [
     {"type": "dense", "name": "layer0", "in_features": 64, "out_features": 128,
@@ -162,18 +162,18 @@ Unknown layer types are rejected with a clear error, so an older reader never si
 it doesn't understand. New layers add new types; the version number only changes if the byte
 layout does.
 
-## Test-vector files (`"format": "glnn-test"`)
+## Test-vector files (`"format": "nnp-test"`)
 
 ```json
-{"format": "glnn-test", "input": "input", "expected": "expected", "tolerance": 1e-5}
+{"format": "nnp-test", "input": "input", "expected": "expected", "tolerance": 1e-5}
 ```
 
-with tensors `input` and `expected`. `glnn check MODEL TEST` runs the model on `input` and passes if
+with tensors `input` and `expected`. `neuralnet check MODEL TEST` runs the model on `input` and passes if
 every output is within `tolerance` of `expected`.
 
 Other kinds, set by `"kind"`:
 
-| kind | tensors / keys | what `glnn check` does |
+| kind | tensors / keys | what `neuralnet check` does |
 |---|---|---|
 | (text) | `"texts": [...]`, `expected_ids`, `expected` | tokenizes the texts in C++, checks the ids match exactly, then runs the model |
 | `detections` | `input`, `expected_output`, `expected_detections` [K, 7 + 2 × keypoints] (image, x1, y1, x2, y2, score, class, keypoints); `conf`, `iou`, `max_det`, `keypoints`, `box_tolerance` | compares raw outputs, then the boxes left after scoring + NMS |

@@ -1,14 +1,14 @@
-#include "glnn/transformer.h"
+#include "neuralnet/transformer.h"
 
-#include "glnn/ops.h"
-#include "glnn/thread_pool.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -233,4 +233,4 @@ json::Value Bert::config() const {
     return c;
 }
 
-}  // namespace glnn
+}  // namespace nn

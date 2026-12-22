@@ -1,11 +1,11 @@
-#include "glnn/ops.h"
+#include "neuralnet/ops.h"
 
-#include "glnn/thread_pool.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <stdexcept>
 
-namespace glnn::ops {
+namespace nn::ops {
 
 namespace {
 
@@ -104,4 +104,4 @@ void parallel_elements(int64_t n, const std::function<void(int64_t, int64_t)>& f
     ThreadPool::global().parallel_for(n, kElementChunk, fn);
 }
 
-}  // namespace glnn::ops
+}  // namespace nn::ops

@@ -1,13 +1,13 @@
-#include "glnn/recurrent.h"
+#include "neuralnet/recurrent.h"
 
-#include "glnn/ops.h"
-#include "glnn/thread_pool.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -228,4 +228,4 @@ void LastStep::forward(const Tensor& x, Tensor& y, bool) {
 
 void LastStep::backward(const Tensor&, Tensor&) { inference_only(type()); }
 
-}  // namespace glnn
+}  // namespace nn

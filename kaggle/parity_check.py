@@ -1,10 +1,10 @@
-"""Kaggle notebook body: train real PyTorch models, export them to .gnn, and save test vectors.
+"""Kaggle notebook body: train real PyTorch models, export them to .nnp, and save test vectors.
 Download the outputs and run `python3 kaggle/verify.py build/kaggle` locally; C++ must match PyTorch.
 
-Files: NAME.gnn is a model, NAME_test*.gnn are its test vectors, NAME_labels.json (if present) the true
-labels of NAME_test.gnn for an accuracy check.
+Files: NAME.nnp is a model, NAME_test*.nnp are its test vectors, NAME_labels.json (if present) the true
+labels of NAME_test.nnp for an accuracy check.
 
-Not run directly: kaggle/build_kernel.py bundles python/glnn_format.py and python/export_pytorch.py
+Not run directly: kaggle/build_kernel.py bundles python/nnp_format.py and python/export_pytorch.py
 into one script for Kaggle.
 """
 
@@ -25,7 +25,7 @@ import torch.nn.functional as F
 from export_pytorch import (GRU, LSTM, RNN, LastStep, decode_detections, export_detection_test_vectors, export_model,
                             export_preprocess_test, export_test_vectors, export_text_test_vectors, export_transformer,
                             preprocess_image)
-from glnn_format import read_file
+from nnp_format import read_file
 
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
 torch.manual_seed(0)
@@ -50,9 +50,9 @@ def train(net, X, y, loss_fn, epochs, lr=1e-3, batch=64):
 
 
 def save(name, model, input_shape, tests, labels=None, **meta):
-    export_model(model, "%s/%s.gnn" % (OUT, name), input_shape=input_shape, metadata=meta or None)
+    export_model(model, "%s/%s.nnp" % (OUT, name), input_shape=input_shape, metadata=meta or None)
     for suffix, (x, tol) in tests.items():
-        export_test_vectors(model, "%s/%s_test%s.gnn" % (OUT, name, suffix), x, tolerance=tol)
+        export_test_vectors(model, "%s/%s_test%s.nnp" % (OUT, name, suffix), x, tolerance=tol)
     if labels is not None:
         with open("%s/%s_labels.json" % (OUT, name), "w") as f:
             json.dump([int(v) for v in labels], f)
@@ -495,9 +495,9 @@ def _detector():
     meta = {"task": "synthetic shapes detector (YOLOX-style, trained here)", "train_seconds": secs, "train_iters": iters,
             "torch_precision": round(tp / max(tp + fp, 1), 4), "torch_recall": round(tp / max(total, 1), 4),
             "detection": {"preprocess": pre, "labels": SHAPES, "conf": 0.3, "iou": 0.5, "max_det": 100}}
-    export_model(model, "%s/shapes_det.gnn" % OUT, input_shape=[-1, 3, size, size], metadata=meta)
-    export_detection_test_vectors(model, "%s/shapes_det_test_a.gnn" % OUT, X[:16], conf=0.3, iou=0.5, max_det=100)
-    export_detection_test_vectors(model, "%s/shapes_det_test_lowconf.gnn" % OUT, X[16:24], conf=0.05, iou=0.45, max_det=100)
+    export_model(model, "%s/shapes_det.nnp" % OUT, input_shape=[-1, 3, size, size], metadata=meta)
+    export_detection_test_vectors(model, "%s/shapes_det_test_a.nnp" % OUT, X[:16], conf=0.3, iou=0.5, max_det=100)
+    export_detection_test_vectors(model, "%s/shapes_det_test_lowconf.nnp" % OUT, X[16:24], conf=0.05, iou=0.45, max_det=100)
     report["models"]["shapes_det"] = {k: v for k, v in meta.items() if k != "detection"}
 
     # A real PNG, not square: C++ must load + letterbox it exactly like preprocess_image, then find the same boxes.
@@ -506,7 +506,7 @@ def _detector():
     im, boxes = draw_scene(192, 256, 4, gi)
     hwc = (im.permute(1, 2, 0) * 255).round().to(torch.uint8)
     PILImage.fromarray(hwc.numpy()).save("%s/shapes_scene.png" % OUT)
-    export_preprocess_test("%s/shapes_det_test_preprocess.gnn" % OUT, "shapes_scene.png", hwc, pre)
+    export_preprocess_test("%s/shapes_det_test_preprocess.nnp" % OUT, "shapes_scene.png", hwc, pre)
     x, sx, sy = preprocess_image(hwc, pre)
     with torch.no_grad():
         d = decode_detections(model(x), conf=0.3, iou=0.5, max_det=100)
@@ -553,8 +553,8 @@ def _minilm():
     tok = AutoTokenizer.from_pretrained(name)
     model = AutoModel.from_pretrained(name).eval()
     meta = {"task": "sentence embeddings (384-d, mean pooled, L2-normalised)", "source": name, "license": "Apache-2.0"}
-    export_transformer(model, tok, "%s/minilm.gnn" % OUT, pooling="mean", normalize=True, max_length=256, metadata=meta)
-    y = export_text_test_vectors(model, tok, "%s/minilm_test.gnn" % OUT, TEXTS, pooling="mean", normalize=True, max_length=256, tolerance=1e-4)
+    export_transformer(model, tok, "%s/minilm.nnp" % OUT, pooling="mean", normalize=True, max_length=256, metadata=meta)
+    y = export_text_test_vectors(model, tok, "%s/minilm_test.nnp" % OUT, TEXTS, pooling="mean", normalize=True, max_length=256, tolerance=1e-4)
     try:   # cross-check against the sentence-transformers library itself, when it's installed
         from sentence_transformers import SentenceTransformer
         st = SentenceTransformer(name, device="cpu")
@@ -573,18 +573,18 @@ def _distilbert():
     model = AutoModelForSequenceClassification.from_pretrained(name).eval()
     meta = {"task": "sentiment (negative, positive) logits", "source": name, "license": "Apache-2.0",
             "labels": [model.config.id2label[i] for i in range(model.config.num_labels)]}
-    export_transformer(model, tok, "%s/distilbert_sst2.gnn" % OUT, max_length=128, metadata=meta)
+    export_transformer(model, tok, "%s/distilbert_sst2.nnp" % OUT, max_length=128, metadata=meta)
     texts = TEXTS + ["This meal was absolutely delicious.", "The worst soggy fries I have ever had."]
-    export_text_test_vectors(model, tok, "%s/distilbert_sst2_test.gnn" % OUT, texts, max_length=128, tolerance=1e-3)
+    export_text_test_vectors(model, tok, "%s/distilbert_sst2_test.nnp" % OUT, texts, max_length=128, tolerance=1e-3)
     report["models"]["distilbert_sst2"] = meta
 
 
 # ================================================================ sanity: the stdlib reader agrees with torch
-_, tensors = read_file(OUT + "/digits_mlp.gnn")
+_, tensors = read_file(OUT + "/digits_mlp.nnp")
 w_shape, w = tensors["layer0.weight"]
 assert w_shape == [64, 128] and abs(w[0 * 128 + 5] - mlp[0].weight[5, 0].item()) < 1e-7   # transposed on export
 
-report["files"] = sorted(f for f in os.listdir(OUT) if f.endswith((".gnn", ".json")))
+report["files"] = sorted(f for f in os.listdir(OUT) if f.endswith((".nnp", ".json")))
 with open(OUT + "/report.json", "w") as f:
     json.dump(report, f, indent=2)
 print(json.dumps(report, indent=2))

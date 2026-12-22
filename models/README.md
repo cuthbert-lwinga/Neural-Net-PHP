@@ -1,8 +1,8 @@
-# glnn model zoo
+# neuralnet model zoo
 
-Pretrained models for glnn, each under a clearly permissive license. Download with
-`python3 python/glnn_zoo.py download NAME` (checks SHA-256), then run them with the `glnn` tool or the C++ API.
-Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives the same answers as PyTorch.
+Pretrained models for neuralnet, each under a clearly permissive license. Download with
+`python3 python/nnp_zoo.py download NAME` (checks SHA-256), then run them with the `neuralnet` tool or the C++ API.
+Every model ships with test files: `neuralnet check MODEL TEST` confirms C++ gives the same answers as PyTorch.
 
 | model | what it does | size | license |
 |---|---|---|---|
@@ -23,11 +23,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** 384-d unit vector
 - **Use it for:** semantic search, clustering, duplicate detection, RAG retrieval; cosine similarity = dot product
-- **Try:** `printf 'grilled chicken\nchicken, grilled\n' | glnn text minilm_l6.gnn`
+- **Try:** `printf 'grilled chicken\nchicken, grilled\n' | neuralnet text minilm_l6.nnp`
 - **Source:** https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
 - **License:** Apache-2.0
 - **Attribution:** sentence-transformers (Nils Reimers et al.), based on Microsoft MiniLM
-- **File:** `minilm_l6.gnn` (90.6 MB, SHA-256 `3e598b38fb334c48…`)
+- **File:** `minilm_l6.nnp` (90.6 MB, SHA-256 `3e598b38fb334c48…`)
 
 ## bge_small_en
 
@@ -35,11 +35,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** 384-d unit vector
 - **Use it for:** retrieval / semantic search (stronger than MiniLM on benchmarks); for short queries against passages, prefix the query with "Represent this sentence for searching relevant passages: "
-- **Try:** `printf 'how to cook rice\n' | glnn text bge_small_en.gnn`
+- **Try:** `printf 'how to cook rice\n' | neuralnet text bge_small_en.nnp`
 - **Source:** https://huggingface.co/BAAI/bge-small-en-v1.5
 - **License:** MIT
 - **Attribution:** BAAI (Beijing Academy of Artificial Intelligence)
-- **File:** `bge_small_en.gnn` (133.2 MB, SHA-256 `4e2f435214e48e3e…`)
+- **File:** `bge_small_en.nnp` (133.2 MB, SHA-256 `4e2f435214e48e3e…`)
 
 ## toxicity
 
@@ -47,11 +47,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities for toxicity, severe_toxicity, obscene, threat, insult, identity_attack
 - **Use it for:** moderating comments and chat; English; flag when toxicity > ~0.5. Known biases toward identity terms (see Detoxify README)
-- **Try:** `printf 'you are an idiot\nhave a nice day\n' | glnn text toxicity.gnn`
+- **Try:** `printf 'you are an idiot\nhave a nice day\n' | neuralnet text toxicity.nnp`
 - **Source:** https://github.com/unitaryai/detoxify
 - **License:** Apache-2.0
 - **Attribution:** Unitary AI (Laura Hanu et al.); trained on the Jigsaw Toxic Comment Classification data (CC0)
-- **File:** `toxicity.gnn` (438.3 MB, SHA-256 `1bab879f3c534c6f…`)
+- **File:** `toxicity.nnp` (438.3 MB, SHA-256 `1bab879f3c534c6f…`)
 - **max diff vs detoxify library:** 0
 
 ## blazeface
@@ -60,11 +60,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** face boxes with 6 landmarks (eyes, nose, mouth, ears)
 - **Use it for:** fast face detection for selfie-style / front-camera photos (faces filling a good part of the image); blur faces, auto-crop avatars. Not designed for small faces in crowds
-- **Try:** `glnn detect blazeface.gnn photo.jpg`
+- **Try:** `neuralnet detect blazeface.nnp photo.jpg`
 - **Source:** https://github.com/google/mediapipe (weights), PyTorch port https://github.com/hollance/BlazeFace-PyTorch
 - **License:** Apache-2.0
 - **Attribution:** Google MediaPipe; PyTorch conversion by Matthijs Hollemans
-- **File:** `blazeface.gnn` (0.5 MB, SHA-256 `24086e0a2c4e2dc6…`)
+- **File:** `blazeface.nnp` (0.5 MB, SHA-256 `24086e0a2c4e2dc6…`)
 - **faces found in test images:** 3
 
 ## lang_id
@@ -73,11 +73,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities over: English, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian Bokmål, Finnish, Polish, Czech, Hungarian, Romanian, Turkish, Russian, Ukrainian, Greek, Hebrew, Arabic, Persian, Hindi, Bengali, Japanese, Chinese (Mandarin), Korean, Vietnamese, Indonesian, Thai, Swahili, Esperanto
 - **Use it for:** detect the language of a sentence or message; very short inputs (1-3 words) are naturally ambiguous
-- **Try:** `printf 'Wo ist der Bahnhof?\n' | glnn text lang_id.gnn`
-- **Source:** trained in this notebook (glnn ByteCNN, 281505 parameters)
+- **Try:** `printf 'Wo ist der Bahnhof?\n' | neuralnet text lang_id.nnp`
+- **Source:** trained in this notebook (neuralnet ByteCNN, 281505 parameters)
 - **License:** Apache-2.0 (weights); training data CC BY 2.0 FR
 - **Attribution:** Training sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR
-- **File:** `lang_id.gnn` (1.1 MB, SHA-256 `eb3f293c4410b41d…`)
+- **File:** `lang_id.nnp` (1.1 MB, SHA-256 `eb3f293c4410b41d…`)
 - **test accuracy:** 0.9867
 - **test accuracy texts up to 20 chars:** 0.9734
 - **per language accuracy:** eng 0.9956, spa 0.9844, fra 0.9969, deu 0.9953, ita 0.9914, por 0.9821, nld 0.9876, swe 0.9641, dan 0.9049, nob 0.8827, fin 0.9929, pol 0.9956, ces 0.992, hun 0.9901, ron 0.99, tur 0.9926, rus 0.9839, ukr 0.9915, ell 1, heb 1, ara 0.999, pes 0.9961, hin 1, ben 1, jpn 1, cmn 1, kor 1, vie 0.9985, ind 0.9935, tha 1, swh 0.9892, epo 0.9975
@@ -89,11 +89,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities [ham, spam]
 - **Use it for:** flag spammy SMS, comments and contact-form messages (English, trained on ~4.5k SMS: a starting point, fine-tune on your own data for best results)
-- **Try:** `printf 'WINNER! claim your prize now\n' | glnn text spam.gnn`
-- **Source:** trained in this notebook (glnn ByteCNN)
+- **Try:** `printf 'WINNER! claim your prize now\n' | neuralnet text spam.nnp`
+- **Source:** trained in this notebook (neuralnet ByteCNN)
 - **License:** Apache-2.0 (weights); training data CC BY 4.0
 - **Attribution:** SMS Spam Collection, Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository (CC BY 4.0)
-- **File:** `spam.gnn` (0.6 MB, SHA-256 `28df1a0a2481992b…`)
+- **File:** `spam.nnp` (0.6 MB, SHA-256 `28df1a0a2481992b…`)
 - **test accuracy:** 0.9865
 - **spam precision:** 0.9781
 - **spam recall:** 0.9178
@@ -106,11 +106,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities over: walking, walking_upstairs, walking_downstairs, sitting, standing, laying
 - **Use it for:** classify 2.56 s windows (128 samples at 50 Hz) of accelerometer + gyroscope data: walking, stairs, sitting, standing, lying. Trained with the phone worn on the waist; other placements need fine-tuning
-- **Try:** `glnn predict har.gnn < windows.csv   # 9 x 128 values per row`
+- **Try:** `neuralnet predict har.nnp < windows.csv   # 9 x 128 values per row`
 - **Source:** trained in this notebook
 - **License:** Apache-2.0 (weights); training data CC BY 4.0
 - **Attribution:** Human Activity Recognition Using Smartphones, Anguita et al., UCI Machine Learning Repository (CC BY 4.0)
-- **File:** `har.gnn` (0.3 MB, SHA-256 `ea6ba5a4bad42f60…`)
+- **File:** `har.nnp` (0.3 MB, SHA-256 `ea6ba5a4bad42f60…`)
 - **test accuracy:** 0.9338
 - **test windows:** 2947
 - **train seconds:** 35.2
@@ -121,11 +121,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** the text in a cropped single-line image
 - **Use it for:** read printed text from a cropped line: labels, prices, numbers, dates, screenshots. Needs a crop of one line (no text detection included). Handwriting is out of scope
-- **Try:** `glnn ocr ocr_line.gnn line.png`
+- **Try:** `neuralnet ocr ocr_line.nnp line.png`
 - **Source:** trained in this notebook on synthetic text lines
 - **License:** Apache-2.0 (weights); trained on synthetic text rendered with open-licensed fonts
 - **Attribution:** Rendered with open fonts: DejaVu (Bitstream Vera license), Liberation, Noto, Inter, Lato, Merriweather, Montserrat, Oswald, Source Code Pro, Humor Sans (SIL Open Font License) and Droid Sans Fallback (Apache-2.0). The model contains no font data; it learned to read their shapes.
-- **File:** `ocr_line.gnn` (13.2 MB, SHA-256 `657ad74ac2c8b25a…`)
+- **File:** `ocr_line.nnp` (13.2 MB, SHA-256 `657ad74ac2c8b25a…`)
 - **exact line accuracy training fonts:** 0.9083
 - **char accuracy training fonts:** 0.9454
 - **exact line accuracy unseen font:** 0.9733
@@ -139,11 +139,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities over: good, blurry, too_dark, overexposed
 - **Use it for:** give quick 'retake the photo' feedback on obviously blurry, dark or blown-out photos. Judged after shrinking to 224 px, so slight blur in a large photo may pass. A starting point: fine-tune on your own uploads
-- **Try:** `glnn classify photo_quality.gnn photo.jpg`
+- **Try:** `neuralnet classify photo_quality.nnp photo.jpg`
 - **Source:** trained in this notebook (torchvision MobileNetV3-small architecture, no pretrained weights)
 - **License:** Apache-2.0 (weights); trained on public-domain scikit-image sample photos and procedural images
 - **Attribution:** scikit-image sample data (public domain / CC0 images)
-- **File:** `photo_quality.gnn` (6.1 MB, SHA-256 `bb1da9dd6595c539…`)
+- **File:** `photo_quality.nnp` (6.1 MB, SHA-256 `bb1da9dd6595c539…`)
 - **synthetic test accuracy:** 0.9967
 - **train seconds:** 1780
 
@@ -153,11 +153,11 @@ Every model ships with test files: `glnn check MODEL TEST` confirms C++ gives th
 
 - **Output:** probabilities over: apple, banana, bicycle, bird, book, butterfly, cake, car, cat, chair, clock, cloud, cup, dog, donut, eye, face, fish, flower, guitar, hamburger, hand, house, ice cream, key, leaf, lightning, moon, mountain, mushroom, pizza, rabbit, rainbow, scissors, smiley face, snowman, star, sun, tree, umbrella
 - **Use it for:** guess what someone drew on a canvas (games, kids' apps, sketch search). Draw dark strokes on a light background; the image is shrunk to 28 x 28 with area averaging, so normal pen widths work
-- **Try:** `glnn classify doodle.gnn drawing.png`
+- **Try:** `neuralnet classify doodle.nnp drawing.png`
 - **Source:** trained in this notebook on Google's Quick, Draw! dataset
 - **License:** Apache-2.0 (weights); training data CC BY 4.0
 - **Attribution:** Quick, Draw! dataset by Google (https://github.com/googlecreativelab/quickdraw-dataset), CC BY 4.0
-- **File:** `doodle.gnn` (7.7 MB, SHA-256 `0206523b6377e9ea…`)
+- **File:** `doodle.nnp` (7.7 MB, SHA-256 `0206523b6377e9ea…`)
 - **test top1:** 0.9415
 - **test top3:** 0.9803
 - **test drawings:** 40000

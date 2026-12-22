@@ -1,12 +1,12 @@
 // The original demo, rewritten: classify 3 interleaved spirals, then save and reload the model.
 //   build/release/spiral [epochs]
-#include "glnn/glnn.h"
+#include "neuralnet/neuralnet.h"
 
 #include <cstdio>
 #include <cstdlib>
 
 int main(int argc, char** argv) {
-    using namespace glnn;
+    using namespace nn;
     const int epochs = argc > 1 ? std::atoi(argv[1]) : 30;
     set_seed(42);
 
@@ -34,11 +34,11 @@ int main(int argc, char** argv) {
     model.train(X, y, opts);
 
     model.metadata["dataset"] = "spiral 3 classes";
-    model.save("spiral.gnn");
+    model.save("spiral.nnp");
 
-    Model loaded = Model::load("spiral.gnn");
+    Model loaded = Model::load("spiral.nnp");
     loaded.set(std::make_unique<CategoricalCrossentropy>(), nullptr, std::make_unique<CategoricalAccuracy>());
     Metrics m = loaded.evaluate(X_test, y_test);
-    std::printf("reloaded spiral.gnn: test accuracy %.3f, loss %.4f\n", m.accuracy, m.data_loss);
+    std::printf("reloaded spiral.nnp: test accuracy %.3f, loss %.4f\n", m.accuracy, m.data_loss);
     return 0;
 }

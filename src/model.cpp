@@ -1,12 +1,12 @@
-#include "glnn/model.h"
+#include "neuralnet/model.h"
 
-#include "glnn/conv.h"
-#include "glnn/format.h"
-#include "glnn/graph.h"
-#include "glnn/layers.h"
-#include "glnn/recurrent.h"
-#include "glnn/transformer.h"
-#include "glnn/random.h"
+#include "neuralnet/conv.h"
+#include "neuralnet/format.h"
+#include "neuralnet/graph.h"
+#include "neuralnet/layers.h"
+#include "neuralnet/recurrent.h"
+#include "neuralnet/transformer.h"
+#include "neuralnet/random.h"
 
 #include <algorithm>
 #include <chrono>
@@ -15,10 +15,10 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
-constexpr const char* kProducer = "glnn-cpp 0.4.0";
+constexpr const char* kProducer = "neuralnet-cpp 0.4.0";
 
 json::Value shape_json(const Shape& s) {
     json::Value a = json::Value::array();
@@ -307,7 +307,7 @@ Tensor Model::predict(const Tensor& X, int64_t batch_size) {
 
 void Model::save(const std::string& path) const {
     json::Value header = json::Value::object();
-    header["format"] = "glnn-model";
+    header["format"] = "nnp-model";
     header["producer"] = kProducer;
     if (!input_shape_.empty()) header["input_shape"] = shape_json(input_shape_);
 
@@ -430,7 +430,7 @@ std::unique_ptr<Layer> make_layer(const json::Value& e, const TensorFile& f) {
     else if (type == "layer_norm") l = std::make_unique<LayerNorm>(e.at("features").as_int(), static_cast<float>(e.get_number("eps", 1e-5)));
     else if (type == "embedding") l = std::make_unique<Embedding>(e.at("num_embeddings").as_int(), e.at("embedding_dim").as_int());
     else if (type == "lstm" || type == "gru" || type == "rnn") l = Recurrent::from_config(type, e);
-    else throw std::runtime_error("layer type \"" + type + "\" is not supported by this version of glnn");
+    else throw std::runtime_error("layer type \"" + type + "\" is not supported by this version of neuralnet");
 
     for (const Param& p : l->params()) {
         const Tensor& t = f.tensor(e.at(p.name).as_string());
@@ -445,7 +445,7 @@ std::unique_ptr<Layer> make_layer(const json::Value& e, const TensorFile& f) {
 
 Model Model::load(const std::string& path) {
     TensorFile f = read_tensor_file(path);
-    if (f.header.get_string("format", "") != "glnn-model") throw std::runtime_error("gnn: " + path + " is not a model file");
+    if (const std::string fmt = f.header.get_string("format", ""); fmt != "nnp-model" && fmt != "glnn-model") throw std::runtime_error("nnp: " + path + " is not a model file");
     Model m;
     const json::Value& layers = f.header.at("layers");
     for (size_t i = 0; i < layers.size(); ++i) {
@@ -463,7 +463,7 @@ Model Model::load(const std::string& path) {
             m.layers_.push_back(std::move(l));
             m.inputs_.push_back(std::move(in));
         } catch (const std::exception& e) {
-            throw std::runtime_error("gnn: " + path + ": layer " + std::to_string(i) + ": " + e.what());
+            throw std::runtime_error("nnp: " + path + ": layer " + std::to_string(i) + ": " + e.what());
         }
     }
     if (const json::Value* s = f.header.find("input_shape")) m.set_input_shape(shape_from_json(*s));
@@ -506,4 +506,4 @@ std::string Model::summary() const {
     return out.str();
 }
 
-}  // namespace glnn
+}  // namespace nn

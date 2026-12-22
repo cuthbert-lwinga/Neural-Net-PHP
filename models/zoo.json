@@ -1,17 +1,17 @@
 {
- "format": "glnn-zoo",
+ "format": "nnp-zoo",
  "version": 1,
  "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/",
  "models": {
   "minilm_l6": {
-   "file": "minilm_l6.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6.gnn",
+   "file": "minilm_l6.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6.nnp",
    "size": 90567488,
    "sha256": "3e598b38fb334c48656af88a7c7509457ca1c3907729441f8576b70c6bb5427d",
    "tests": [
     {
-     "file": "minilm_l6_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6_test.gnn",
+     "file": "minilm_l6_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/minilm_l6_test.nnp",
      "size": 16832,
      "sha256": "54eed64197388fabf1980c70a79f53cb17c965ac3d71436f8e68d7abed45ff7e"
     }
@@ -23,17 +23,17 @@
    "license": "Apache-2.0",
    "attribution": "sentence-transformers (Nils Reimers et al.), based on Microsoft MiniLM",
    "use": "semantic search, clustering, duplicate detection, RAG retrieval; cosine similarity = dot product",
-   "cli": "printf 'grilled chicken\\nchicken, grilled\\n' | glnn text minilm_l6.gnn"
+   "cli": "printf 'grilled chicken\\nchicken, grilled\\n' | neuralnet text minilm_l6.nnp"
   },
   "bge_small_en": {
-   "file": "bge_small_en.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en.gnn",
+   "file": "bge_small_en.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en.nnp",
    "size": 133166912,
    "sha256": "4e2f435214e48e3e000e6b6a76f93fef1cd8b7f6d9488b9040cb2b565b71c9e7",
    "tests": [
     {
-     "file": "bge_small_en_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en_test.gnn",
+     "file": "bge_small_en_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/bge_small_en_test.nnp",
      "size": 16832,
      "sha256": "a42019f90010e1abe57d72f44bbcf4dc560d5103c2ac6c7ae434686f8f233dec"
     }
@@ -45,17 +45,17 @@
    "license": "MIT",
    "attribution": "BAAI (Beijing Academy of Artificial Intelligence)",
    "use": "retrieval / semantic search (stronger than MiniLM on benchmarks); for short queries against passages, prefix the query with \"Represent this sentence for searching relevant passages: \"",
-   "cli": "printf 'how to cook rice\\n' | glnn text bge_small_en.gnn"
+   "cli": "printf 'how to cook rice\\n' | neuralnet text bge_small_en.nnp"
   },
   "toxicity": {
-   "file": "toxicity.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity.gnn",
+   "file": "toxicity.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity.nnp",
    "size": 438266520,
    "sha256": "1bab879f3c534c6f99aa31086b8cb46cd98a2ee6a517404705d40e0c561237c7",
    "tests": [
     {
-     "file": "toxicity_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity_test.gnn",
+     "file": "toxicity_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/toxicity_test.nnp",
      "size": 2040,
      "sha256": "2013e608c2b2c137fcd20b97ab890fea3179fc52b109aa2c52900dc3b1052f32"
     }
@@ -67,26 +67,26 @@
    "license": "Apache-2.0",
    "attribution": "Unitary AI (Laura Hanu et al.); trained on the Jigsaw Toxic Comment Classification data (CC0)",
    "use": "moderating comments and chat; English; flag when toxicity > ~0.5. Known biases toward identity terms (see Detoxify README)",
-   "cli": "printf 'you are an idiot\\nhave a nice day\\n' | glnn text toxicity.gnn",
+   "cli": "printf 'you are an idiot\\nhave a nice day\\n' | neuralnet text toxicity.nnp",
    "metrics": {
     "max_diff_vs_detoxify_library": 0.0
    }
   },
   "blazeface": {
-   "file": "blazeface.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface.gnn",
+   "file": "blazeface.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface.nnp",
    "size": 532864,
    "sha256": "24086e0a2c4e2dc6436adc6b31d008e4398e3bce906117c62b83defb503834d9",
    "tests": [
     {
-     "file": "blazeface_test_a.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_a.gnn",
+     "file": "blazeface_test_a.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_a.nnp",
      "size": 784228,
      "sha256": "8dce9d9ad5f2bb33d873185b0530264190a2076c8c4b6c1e766793f5168ddf11"
     },
     {
-     "file": "blazeface_test_preprocess.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_preprocess.gnn",
+     "file": "blazeface_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/blazeface_test_preprocess.nnp",
      "size": 196928,
      "sha256": "137b365fa2823d4bea3a09c5d5864b22c641c79a7d4a7c7cc9b1e7e0f5b8448c"
     },
@@ -110,20 +110,20 @@
    "license": "Apache-2.0",
    "attribution": "Google MediaPipe; PyTorch conversion by Matthijs Hollemans",
    "use": "fast face detection for selfie-style / front-camera photos (faces filling a good part of the image); blur faces, auto-crop avatars. Not designed for small faces in crowds",
-   "cli": "glnn detect blazeface.gnn photo.jpg",
+   "cli": "neuralnet detect blazeface.nnp photo.jpg",
    "metrics": {
     "faces_found_in_test_images": 3
    }
   },
   "lang_id": {
-   "file": "lang_id.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id.gnn",
+   "file": "lang_id.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id.nnp",
    "size": 1129152,
    "sha256": "eb3f293c4410b41dbbfb6a240e852708517b2c98d886859dcca215e918488ad1",
    "tests": [
     {
-     "file": "lang_id_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id_test.gnn",
+     "file": "lang_id_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/lang_id_test.nnp",
      "size": 4288,
      "sha256": "1cc109eb2b3d0328aebc0576baa19270f3eade5ca5bcaaad978ff9657d88d3a3"
     }
@@ -131,11 +131,11 @@
    "title": "Language identification (32 languages)",
    "kind": "text classification",
    "output": "probabilities over: English, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian Bokmål, Finnish, Polish, Czech, Hungarian, Romanian, Turkish, Russian, Ukrainian, Greek, Hebrew, Arabic, Persian, Hindi, Bengali, Japanese, Chinese (Mandarin), Korean, Vietnamese, Indonesian, Thai, Swahili, Esperanto",
-   "source": "trained in this notebook (glnn ByteCNN, 281505 parameters)",
+   "source": "trained in this notebook (neuralnet ByteCNN, 281505 parameters)",
    "license": "Apache-2.0 (weights); training data CC BY 2.0 FR",
    "attribution": "Training sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR",
    "use": "detect the language of a sentence or message; very short inputs (1-3 words) are naturally ambiguous",
-   "cli": "printf 'Wo ist der Bahnhof?\\n' | glnn text lang_id.gnn",
+   "cli": "printf 'Wo ist der Bahnhof?\\n' | neuralnet text lang_id.nnp",
    "metrics": {
     "test_accuracy": 0.9867,
     "test_accuracy_texts_up_to_20_chars": 0.9734,
@@ -211,14 +211,14 @@
    }
   },
   "spam": {
-   "file": "spam.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam.gnn",
+   "file": "spam.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam.nnp",
    "size": 563528,
    "sha256": "28df1a0a2481992bb59fbee79e9f1fd8f7302899cc085c6b41fb387f773cc52e",
    "tests": [
     {
-     "file": "spam_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam_test.gnn",
+     "file": "spam_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/spam_test.nnp",
      "size": 25648,
      "sha256": "b2341bef80a7a48cee044f68a369d3666a274929c6ac7f24272862b8c7d82eed"
     }
@@ -226,11 +226,11 @@
    "title": "Short-message spam classifier",
    "kind": "text classification",
    "output": "probabilities [ham, spam]",
-   "source": "trained in this notebook (glnn ByteCNN)",
+   "source": "trained in this notebook (neuralnet ByteCNN)",
    "license": "Apache-2.0 (weights); training data CC BY 4.0",
    "attribution": "SMS Spam Collection, Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository (CC BY 4.0)",
    "use": "flag spammy SMS, comments and contact-form messages (English, trained on ~4.5k SMS: a starting point, fine-tune on your own data for best results)",
-   "cli": "printf 'WINNER! claim your prize now\\n' | glnn text spam.gnn",
+   "cli": "printf 'WINNER! claim your prize now\\n' | neuralnet text spam.nnp",
    "metrics": {
     "test_accuracy": 0.9865,
     "spam_precision": 0.9781,
@@ -240,14 +240,14 @@
    }
   },
   "har": {
-   "file": "har.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har.gnn",
+   "file": "har.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har.nnp",
    "size": 300376,
    "sha256": "ea6ba5a4bad42f60c43c7b40f134f09fc07c7b944df7cae030f2a546efc8d27a",
    "tests": [
     {
-     "file": "har_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har_test.gnn",
+     "file": "har_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/har_test.nnp",
      "size": 1186176,
      "sha256": "d8204b14be20298def39addcd75a9591b4cc01ea97380606813f49ea9ed2337a"
     },
@@ -265,7 +265,7 @@
    "license": "Apache-2.0 (weights); training data CC BY 4.0",
    "attribution": "Human Activity Recognition Using Smartphones, Anguita et al., UCI Machine Learning Repository (CC BY 4.0)",
    "use": "classify 2.56 s windows (128 samples at 50 Hz) of accelerometer + gyroscope data: walking, stairs, sitting, standing, lying. Trained with the phone worn on the waist; other placements need fine-tuning",
-   "cli": "glnn predict har.gnn < windows.csv   # 9 x 128 values per row",
+   "cli": "neuralnet predict har.nnp < windows.csv   # 9 x 128 values per row",
    "metrics": {
     "test_accuracy": 0.9338,
     "test_windows": 2947,
@@ -273,20 +273,20 @@
    }
   },
   "ocr_line": {
-   "file": "ocr_line.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line.gnn",
+   "file": "ocr_line.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line.nnp",
    "size": 13200976,
    "sha256": "657ad74ac2c8b25a8d6366f2cc1cd9e6ad40b6f401aed1a92778e72ccc5ffe8c",
    "tests": [
     {
-     "file": "ocr_line_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test.gnn",
+     "file": "ocr_line_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test.nnp",
      "size": 146304,
      "sha256": "db7f8998f22a1e655428e595d195bcbc64ba8478133f7d1f5f2d2fec6ebc38dd"
     },
     {
-     "file": "ocr_line_test_images.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test_images.gnn",
+     "file": "ocr_line_test_images.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/ocr_line_test_images.nnp",
      "size": 768,
      "sha256": "d9bf9a25bf8e215482daebf74a8d24ce8844ab86c6c2b4e974285e52e4cb6e7b"
     },
@@ -346,7 +346,7 @@
    "license": "Apache-2.0 (weights); trained on synthetic text rendered with open-licensed fonts",
    "attribution": "Rendered with open fonts: DejaVu (Bitstream Vera license), Liberation, Noto, Inter, Lato, Merriweather, Montserrat, Oswald, Source Code Pro, Humor Sans (SIL Open Font License) and Droid Sans Fallback (Apache-2.0). The model contains no font data; it learned to read their shapes.",
    "use": "read printed text from a cropped line: labels, prices, numbers, dates, screenshots. Needs a crop of one line (no text detection included). Handwriting is out of scope",
-   "cli": "glnn ocr ocr_line.gnn line.png",
+   "cli": "neuralnet ocr ocr_line.nnp line.png",
    "metrics": {
     "exact_line_accuracy_training_fonts": 0.9083,
     "char_accuracy_training_fonts": 0.9454,
@@ -360,27 +360,27 @@
      "ocr_line_sample_4.png": "Hello, World!",
      "ocr_line_sample_5.png": "Fat 3.1 g (5%)",
      "ocr_line_sample_6.png": "Sodium 480mg",
-     "ocr_line_sample_7.png": "glnn reads text"
+     "ocr_line_sample_7.png": "neuralnet reads text"
     },
     "train_steps": 16000,
     "train_seconds": 8792.2
    }
   },
   "photo_quality": {
-   "file": "photo_quality.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality.gnn",
+   "file": "photo_quality.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality.nnp",
    "size": 6087248,
    "sha256": "bb1da9dd6595c539dd1f507a1f698d56c745572330fdb52f983be337e84e3aab",
    "tests": [
     {
-     "file": "photo_quality_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test.gnn",
+     "file": "photo_quality_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test.nnp",
      "size": 7225920,
      "sha256": "057b81ce33e45ddbdb2451686c61013c427ef1d4862361b60308c71ee29f9b0d"
     },
     {
-     "file": "photo_quality_test_preprocess.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test_preprocess.gnn",
+     "file": "photo_quality_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/photo_quality_test_preprocess.nnp",
      "size": 602432,
      "sha256": "ad18ccca798c219071743d8298b2abe7193040ee22842da191d254302201e729"
     },
@@ -398,27 +398,27 @@
    "license": "Apache-2.0 (weights); trained on public-domain scikit-image sample photos and procedural images",
    "attribution": "scikit-image sample data (public domain / CC0 images)",
    "use": "give quick 'retake the photo' feedback on obviously blurry, dark or blown-out photos. Judged after shrinking to 224 px, so slight blur in a large photo may pass. A starting point: fine-tune on your own uploads",
-   "cli": "glnn classify photo_quality.gnn photo.jpg",
+   "cli": "neuralnet classify photo_quality.nnp photo.jpg",
    "metrics": {
     "synthetic_test_accuracy": 0.9967,
     "train_seconds": 1779.8
    }
   },
   "doodle": {
-   "file": "doodle.gnn",
-   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle.gnn",
+   "file": "doodle.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle.nnp",
    "size": 7721504,
    "sha256": "0206523b6377e9eac3fae75a845b6728d25a4d5cd37d8ac3c35420b522cfd240",
    "tests": [
     {
-     "file": "doodle_test.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test.gnn",
+     "file": "doodle_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test.nnp",
      "size": 612736,
      "sha256": "99e21f7b4ba75c7bbb02b12edf79e453128ad1954526bdf4437aee3158d5abd1"
     },
     {
-     "file": "doodle_test_preprocess.gnn",
-     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test_preprocess.gnn",
+     "file": "doodle_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v1/doodle_test_preprocess.nnp",
      "size": 9728,
      "sha256": "25a24f2be2d4f2ab69be2c303a378989d97aaad43ae38dee28559ff3cf983d0f"
     },
@@ -442,7 +442,7 @@
    "license": "Apache-2.0 (weights); training data CC BY 4.0",
    "attribution": "Quick, Draw! dataset by Google (https://github.com/googlecreativelab/quickdraw-dataset), CC BY 4.0",
    "use": "guess what someone drew on a canvas (games, kids' apps, sketch search). Draw dark strokes on a light background; the image is shrunk to 28 x 28 with area averaging, so normal pen widths work",
-   "cli": "glnn classify doodle.gnn drawing.png",
+   "cli": "neuralnet classify doodle.nnp drawing.png",
    "metrics": {
     "test_top1": 0.9415,
     "test_top3": 0.9803,

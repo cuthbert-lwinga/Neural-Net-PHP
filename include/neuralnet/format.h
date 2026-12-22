@@ -1,10 +1,10 @@
-// .gnn container: a JSON header plus named float32 tensors. Used for model files and for
-// test-vector files. Written the same way by C++ and by python/glnn_format.py.
+// .nnp container: a JSON header plus named float32 tensors. Used for model files and for
+// test-vector files. Written the same way by C++ and by python/nnp_format.py.
 // Byte layout is described in docs/FORMAT.md.
 #pragma once
 
-#include "glnn/json.h"
-#include "glnn/tensor.h"
+#include "neuralnet/json.h"
+#include "neuralnet/tensor.h"
 
 #include <cstdint>
 #include <map>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 constexpr uint32_t kFormatVersion = 1;
 
@@ -34,4 +34,4 @@ TensorFile read_tensor_file(const std::string& path);
 
 uint32_t crc32(const void* data, size_t size, uint32_t crc = 0);   // same as zlib.crc32
 
-}  // namespace glnn
+}  // namespace nn

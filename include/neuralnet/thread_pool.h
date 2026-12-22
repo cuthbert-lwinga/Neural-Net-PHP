@@ -11,7 +11,7 @@
 #include <thread>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 class ThreadPool {
 public:
@@ -30,7 +30,7 @@ public:
     // The first exception thrown by any chunk is rethrown here.
     void parallel_for(int64_t n, int64_t min_chunk, const std::function<void(int64_t, int64_t)>& fn);
 
-    // Process-wide pool. Size: GLNN_THREADS env var if set, else hardware threads.
+    // Process-wide pool. Size: NEURALNET_THREADS env var if set, else hardware threads.
     static ThreadPool& global();
     // Replace the global pool (e.g. set_global_threads(1) for single-threaded runs).
     // Not safe while other threads are using the pool.
@@ -46,4 +46,4 @@ private:
     bool stop_ = false;
 };
 
-}  // namespace glnn
+}  // namespace nn

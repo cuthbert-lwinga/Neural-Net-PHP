@@ -1,16 +1,16 @@
-// glnn command-line tool.
-//   glnn info    MODEL.gnn                       layers, shapes, parameter count, metadata
-//   glnn check   MODEL.gnn TEST.gnn [--tol X]    run a test-vector file; exit 1 if outputs differ
-//   glnn predict MODEL.gnn [--batch N]           read rows of numbers (CSV or spaces) from stdin, print outputs
-//   glnn bench   MODEL.gnn [--batch N] [--iters K] [--threads T] [--len L] [--size S]
-//   glnn text    MODEL.gnn                       text model: one line of text per row on stdin, prints outputs
-//   glnn detect  MODEL.gnn IMAGE... [--conf C] [--iou I]   prints one JSON line per box
-//   glnn ocr     MODEL.gnn IMAGE...                       reads one line of text per image
-//   glnn classify MODEL.gnn IMAGE... [--top 5]            image classifiers: top labels per image
+// neuralnet command-line tool.
+//   neuralnet info    MODEL.nnp                       layers, shapes, parameter count, metadata
+//   neuralnet check   MODEL.nnp TEST.nnp [--tol X]    run a test-vector file; exit 1 if outputs differ
+//   neuralnet predict MODEL.nnp [--batch N]           read rows of numbers (CSV or spaces) from stdin, print outputs
+//   neuralnet bench   MODEL.nnp [--batch N] [--iters K] [--threads T] [--len L] [--size S]
+//   neuralnet text    MODEL.nnp                       text model: one line of text per row on stdin, prints outputs
+//   neuralnet detect  MODEL.nnp IMAGE... [--conf C] [--iou I]   prints one JSON line per box
+//   neuralnet ocr     MODEL.nnp IMAGE...                       reads one line of text per image
+//   neuralnet classify MODEL.nnp IMAGE... [--top 5]            image classifiers: top labels per image
 //
 // Inputs whose shape has an unknown size besides the batch (e.g. sequence length) get it from
 // the row length in predict, and from --len (default 16) in bench.
-#include "glnn/glnn.h"
+#include "neuralnet/neuralnet.h"
 
 #include <chrono>
 #include <cmath>
@@ -23,22 +23,22 @@
 #include <string>
 #include <vector>
 
-using namespace glnn;
+using namespace nn;
 
 namespace {
 
 int usage() {
     std::fprintf(stderr,
-                 "glnn " GLNN_VERSION "\n"
+                 "neuralnet " NEURALNET_VERSION "\n"
                  "usage:\n"
-                 "  glnn info    MODEL.gnn\n"
-                 "  glnn check   MODEL.gnn TEST.gnn [--tol 1e-4]\n"
-                 "  glnn predict MODEL.gnn [--batch 256]   (rows of numbers on stdin)\n"
-                 "  glnn bench   MODEL.gnn [--batch 1] [--iters 200] [--threads N] [--len 16] [--size 224]\n"
-                 "  glnn text    MODEL.gnn                (lines of text on stdin)\n"
-                 "  glnn detect  MODEL.gnn IMAGE... [--conf 0.3] [--iou 0.5]\n"
-                 "  glnn ocr     MODEL.gnn IMAGE...       (one text line per image)\n"
-                 "  glnn classify MODEL.gnn IMAGE... [--top 5]\n");
+                 "  neuralnet info    MODEL.nnp\n"
+                 "  neuralnet check   MODEL.nnp TEST.nnp [--tol 1e-4]\n"
+                 "  neuralnet predict MODEL.nnp [--batch 256]   (rows of numbers on stdin)\n"
+                 "  neuralnet bench   MODEL.nnp [--batch 1] [--iters 200] [--threads N] [--len 16] [--size 224]\n"
+                 "  neuralnet text    MODEL.nnp                (lines of text on stdin)\n"
+                 "  neuralnet detect  MODEL.nnp IMAGE... [--conf 0.3] [--iou 0.5]\n"
+                 "  neuralnet ocr     MODEL.nnp IMAGE...       (one text line per image)\n"
+                 "  neuralnet classify MODEL.nnp IMAGE... [--top 5]\n");
     return 2;
 }
 
@@ -102,7 +102,7 @@ std::string dir_of(const std::string& path) {
 int cmd_check(const std::string& model_path, const std::string& test_path, double tol_override) {
     Model m = Model::load(model_path);
     TensorFile t = read_tensor_file(test_path);
-    if (t.header.get_string("format", "") != "glnn-test") throw std::runtime_error(test_path + " is not a test-vector file");
+    if (const std::string fmt = t.header.get_string("format", ""); fmt != "nnp-test" && fmt != "glnn-test") throw std::runtime_error(test_path + " is not a test-vector file");
     const double tol = tol_override > 0 ? tol_override : t.header.get_number("tolerance", 1e-4);
     const std::string kind = t.header.get_string("kind", "model");
 
@@ -420,7 +420,7 @@ int main(int argc, char** argv) {
                              std::max(1LL, std::atoll(option(argc, argv, "--size", "224"))));
         return usage();
     } catch (const std::exception& e) {
-        std::fprintf(stderr, "glnn: %s\n", e.what());
+        std::fprintf(stderr, "neuralnet: %s\n", e.what());
         return 1;
     }
 }

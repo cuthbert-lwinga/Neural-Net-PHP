@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace glnn::json {
+namespace nn::json {
 
 class ParseError : public std::runtime_error {
 public:
@@ -80,4 +80,4 @@ private:
     std::vector<Value> items_;        // array items, or object values (parallel to keys_)
 };
 
-}  // namespace glnn::json
+}  // namespace nn::json

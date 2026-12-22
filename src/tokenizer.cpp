@@ -1,9 +1,9 @@
-#include "glnn/tokenizer.h"
+#include "neuralnet/tokenizer.h"
 
 #include <algorithm>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -349,4 +349,4 @@ std::unique_ptr<TextEncoder> make_text_encoder(const json::Value& cfg) {
     throw std::runtime_error("tokenizer: unknown type \"" + type + "\" (wordpiece, bytes)");
 }
 
-}  // namespace glnn
+}  // namespace nn

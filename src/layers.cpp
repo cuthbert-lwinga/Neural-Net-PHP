@@ -1,14 +1,14 @@
-#include "glnn/layers.h"
+#include "neuralnet/layers.h"
 
-#include "glnn/ops.h"
-#include "glnn/random.h"
-#include "glnn/thread_pool.h"
+#include "neuralnet/ops.h"
+#include "neuralnet/random.h"
+#include "neuralnet/thread_pool.h"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
@@ -398,4 +398,4 @@ void Layer::forward_multi(const std::vector<const Tensor*>& inputs, Tensor& y, b
     forward(*inputs[0], y, training);
 }
 
-}  // namespace glnn
+}  // namespace nn

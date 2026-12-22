@@ -1,11 +1,11 @@
-#include "glnn/accuracy.h"
+#include "neuralnet/accuracy.h"
 
-#include "glnn/loss.h"
+#include "neuralnet/loss.h"
 
 #include <cmath>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 std::pair<int64_t, int64_t> CategoricalAccuracy::count(const Tensor& pred, const Tensor& target) const {
     const int64_t n = pred.rows(), classes = pred.cols();
@@ -39,4 +39,4 @@ std::pair<int64_t, int64_t> RegressionAccuracy::count(const Tensor& pred, const 
     return {static_cast<int64_t>(hits), pred.size()};
 }
 
-}  // namespace glnn
+}  // namespace nn

@@ -1,4 +1,4 @@
-# glnn: build with `make`, test with `make test`.
+# neuralnet: build with `make`, test with `make test`.
 #   make NATIVE=0      portable build (no -march=native), e.g. to copy the binary to another machine
 #   make BUILD=debug   debug build with address/undefined-behaviour sanitizers
 
@@ -25,8 +25,8 @@ endif
 
 LIB_SRCS := $(wildcard src/*.cpp)
 LIB_OBJS := $(LIB_SRCS:src/%.cpp=$(OUT)/obj/src/%.o)
-LIB      := $(OUT)/libglnn.a
-BINS     := $(OUT)/glnn $(OUT)/spiral $(OUT)/tests
+LIB      := $(OUT)/libneuralnet.a
+BINS     := $(OUT)/neuralnet $(OUT)/spiral $(OUT)/tests
 
 .PHONY: all test interop clean help eigen-check
 all: $(BINS)
@@ -38,7 +38,7 @@ $(OUT)/obj/%.o: %.cpp | eigen-check
 $(LIB): $(LIB_OBJS)
 	ar rcs $@ $^
 
-$(OUT)/glnn: $(OUT)/obj/tools/glnn.o $(LIB)
+$(OUT)/neuralnet: $(OUT)/obj/tools/neuralnet.o $(LIB)
 	$(CXX) $^ -o $@ $(LDFLAGS)
 
 $(OUT)/spiral: $(OUT)/obj/examples/spiral.o $(LIB)
@@ -47,13 +47,13 @@ $(OUT)/spiral: $(OUT)/obj/examples/spiral.o $(LIB)
 $(OUT)/tests: $(OUT)/obj/tests/tests.o $(LIB)
 	$(CXX) $^ -o $@ $(LDFLAGS)
 
-test: $(OUT)/tests $(OUT)/glnn
+test: $(OUT)/tests $(OUT)/neuralnet
 	$(OUT)/tests
-	$(PYTHON) -I tests/interop.py $(OUT)/glnn
+	$(PYTHON) -I tests/interop.py $(OUT)/neuralnet
 
 # Python <-> C++ file round trips, using only the Python standard library.
-interop: $(OUT)/glnn
-	$(PYTHON) -I tests/interop.py $(OUT)/glnn
+interop: $(OUT)/neuralnet
+	$(PYTHON) -I tests/interop.py $(OUT)/neuralnet
 
 eigen-check:
 	@test -f third_party/eigen/Eigen/Core || { echo "Eigen is missing: run 'git submodule update --init'"; exit 1; }
@@ -62,7 +62,7 @@ clean:
 	rm -rf build
 
 help:
-	@echo "make              build library, CLI (glnn), example (spiral) and tests into $(OUT)"
+	@echo "make              build library, CLI (neuralnet), example (spiral) and tests into $(OUT)"
 	@echo "make test         run the C++ tests and the Python interop tests"
 	@echo "make NATIVE=0     portable binary"
 	@echo "make BUILD=debug  debug build with sanitizers"

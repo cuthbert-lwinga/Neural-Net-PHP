@@ -2,8 +2,8 @@
 // sequence of columns, an LSTM/GRU reads it, and the output [batch, steps, 1 + characters] is
 // decoded with CTC (best class per step, merge repeats, drop blanks).
 //
-//   glnn::TextLineReader ocr(glnn::Model::load("ocr_line.gnn"));
-//   auto r = ocr.read(glnn::load_image("price_tag.png"));   // r.text, r.confidence
+//   nn::TextLineReader ocr(nn::Model::load("ocr_line.nnp"));
+//   auto r = ocr.read(nn::load_image("price_tag.png"));   // r.text, r.confidence
 //
 // Settings live in metadata {"ocr": {"height": 32, "charset": ["0", "1", ...], "blank": 0,
 // "mean": 0.5, "std": 0.5, "min_width": 32, "max_width": 2048}}. Class 0 is the CTC blank and
@@ -11,12 +11,12 @@
 // `height` keeping its shape (bilinear, PyTorch maths), then (pixel / 255 - mean) / std.
 #pragma once
 
-#include "glnn/detect.h"
+#include "neuralnet/detect.h"
 
 #include <string>
 #include <vector>
 
-namespace glnn {
+namespace nn {
 
 struct OcrSettings {
     int64_t height = 32, min_width = 32, max_width = 2048, blank = 0;
@@ -44,4 +44,4 @@ public:
     OcrSettings settings;
 };
 
-}  // namespace glnn
+}  // namespace nn

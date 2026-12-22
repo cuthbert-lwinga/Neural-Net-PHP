@@ -2,9 +2,9 @@
 // Like the convolution layers, these run trained models; training them in C++ isn't supported yet.
 #pragma once
 
-#include "glnn/layer.h"
+#include "neuralnet/layer.h"
 
-namespace glnn {
+namespace nn {
 
 // Token ids -> vectors, PyTorch's Embedding. The input holds whole numbers (as floats)
 // in [0, num_embeddings): [batch, ...] -> [batch, ..., embedding_dim].
@@ -71,4 +71,4 @@ public:
     bool supports_training() const override { return false; }
 };
 
-}  // namespace glnn
+}  // namespace nn

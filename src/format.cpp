@@ -1,4 +1,4 @@
-#include "glnn/format.h"
+#include "neuralnet/format.h"
 
 #include <array>
 #include <cstdio>
@@ -6,11 +6,12 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace glnn {
+namespace nn {
 
 namespace {
 
-constexpr char kMagic[4] = {'G', 'L', 'N', 'N'};
+constexpr char kMagic[4] = {'N', 'N', 'P', 'F'};
+constexpr char kLegacyMagic[4] = {'G', 'L', 'N', 'N'};   // files written before the rename
 constexpr size_t kAlign = 64;
 constexpr size_t kPreamble = 16;                       // magic(4) + version(4) + header_len(8)
 constexpr uint64_t kMaxHeader = 64ull << 20;           // 64 MB of JSON is already absurd
@@ -31,14 +32,14 @@ uint32_t get_u32(const unsigned char* p) { uint32_t v = 0; for (int i = 3; i >= 
 uint64_t get_u64(const unsigned char* p) { uint64_t v = 0; for (int i = 7; i >= 0; --i) v = (v << 8) | p[i]; return v; }
 
 [[noreturn]] void bad(const std::string& path, const std::string& why) {
-    throw std::runtime_error("gnn: " + path + ": " + why);
+    throw std::runtime_error("nnp: " + path + ": " + why);
 }
 
 }  // namespace
 
 const Tensor& TensorFile::tensor(const std::string& name) const {
     auto it = tensors.find(name);
-    if (it == tensors.end()) throw std::runtime_error("gnn: file has no tensor \"" + name + "\"");
+    if (it == tensors.end()) throw std::runtime_error("nnp: file has no tensor \"" + name + "\"");
     return it->second;
 }
 
@@ -60,16 +61,16 @@ uint32_t crc32(const void* data, size_t size, uint32_t crc) {
 
 void write_tensor_file(const std::string& path, const json::Value& header_in,
                        const std::vector<std::pair<std::string, const Tensor*>>& tensors) {
-    if (!host_is_little_endian()) throw std::runtime_error("gnn: big-endian hosts are not supported");
+    if (!host_is_little_endian()) throw std::runtime_error("nnp: big-endian hosts are not supported");
     for (const char* key : {"tensors", "blob_size", "blob_crc32"})
-        if (header_in.contains(key)) throw std::invalid_argument(std::string("gnn: header key \"") + key + "\" is reserved");
+        if (header_in.contains(key)) throw std::invalid_argument(std::string("nnp: header key \"") + key + "\" is reserved");
 
     // Lay out the blob: each tensor starts on a 64-byte boundary.
     json::Value table = json::Value::object();
     std::string blob;
     for (const auto& [name, t] : tensors) {
-        if (name.empty()) throw std::invalid_argument("gnn: empty tensor name");
-        if (table.contains(name)) throw std::invalid_argument("gnn: duplicate tensor name \"" + name + "\"");
+        if (name.empty()) throw std::invalid_argument("nnp: empty tensor name");
+        if (table.contains(name)) throw std::invalid_argument("nnp: duplicate tensor name \"" + name + "\"");
         blob.resize(align_up(blob.size()), '\0');
         json::Value entry = json::Value::object();
         entry["dtype"] = "float32";
@@ -97,30 +98,30 @@ void write_tensor_file(const std::string& path, const json::Value& header_in,
     const std::string tmp = path + ".tmp";
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) throw std::runtime_error("gnn: cannot write " + tmp);
+        if (!out) throw std::runtime_error("nnp: cannot write " + tmp);
         out.write(head.data(), static_cast<std::streamsize>(head.size()));
         out.write(blob.data(), static_cast<std::streamsize>(blob.size()));
         out.flush();
-        if (!out) throw std::runtime_error("gnn: write failed for " + tmp);
+        if (!out) throw std::runtime_error("nnp: write failed for " + tmp);
     }
     if (std::rename(tmp.c_str(), path.c_str()) != 0) {
         std::remove(tmp.c_str());
-        throw std::runtime_error("gnn: cannot move " + tmp + " to " + path);
+        throw std::runtime_error("nnp: cannot move " + tmp + " to " + path);
     }
 }
 
 TensorFile read_tensor_file(const std::string& path) {
-    if (!host_is_little_endian()) throw std::runtime_error("gnn: big-endian hosts are not supported");
+    if (!host_is_little_endian()) throw std::runtime_error("nnp: big-endian hosts are not supported");
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) bad(path, "cannot open");
     const std::streamoff file_size = in.tellg();
-    if (file_size < static_cast<std::streamoff>(kPreamble)) bad(path, "too short to be a .gnn file");
+    if (file_size < static_cast<std::streamoff>(kPreamble)) bad(path, "too short to be a .nnp file");
     in.seekg(0);
     std::string bytes(static_cast<size_t>(file_size), '\0');
     if (!in.read(bytes.data(), file_size)) bad(path, "read failed");
     const auto* p = reinterpret_cast<const unsigned char*>(bytes.data());
 
-    if (std::memcmp(p, kMagic, 4) != 0) bad(path, "not a .gnn file (bad magic)");
+    if (std::memcmp(p, kMagic, 4) != 0 && std::memcmp(p, kLegacyMagic, 4) != 0) bad(path, "not a .nnp file (bad magic)");
     const uint32_t version = get_u32(p + 4);
     if (version == 0 || version > kFormatVersion)
         bad(path, "format version " + std::to_string(version) + " is newer than this reader (" + std::to_string(kFormatVersion) + ")");
@@ -176,4 +177,4 @@ TensorFile read_tensor_file(const std::string& path) {
     return file;
 }
 
-}  // namespace glnn
+}  // namespace nn
