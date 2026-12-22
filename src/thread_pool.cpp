@@ -20,8 +20,12 @@ size_t default_threads() {
     return hw ? hw : 1;
 }
 
-std::unique_ptr<ThreadPool>& global_slot() {
-    static std::unique_ptr<ThreadPool> pool;
+// The global pool is deliberately never destroyed. Its destructor would join the worker threads
+// during static destruction, and when the library is a DLL (PHP FFI on Windows) that happens under
+// the loader lock, where joining a thread deadlocks: the process never exits. The OS reclaims the
+// threads at exit anyway.
+ThreadPool*& global_slot() {
+    static ThreadPool* pool = nullptr;
     return pool;
 }
 }  // namespace
@@ -130,14 +134,16 @@ ThreadPool& ThreadPool::global() {
     auto& slot = global_slot();
     static std::once_flag once;
     std::call_once(once, [&] {
-        if (!slot) slot = std::make_unique<ThreadPool>(default_threads() - 1);
+        if (!slot) slot = new ThreadPool(default_threads() - 1);
     });
     return *slot;
 }
 
 void ThreadPool::set_global_threads(size_t total_threads) {
     global();  // make sure call_once has run
-    global_slot() = std::make_unique<ThreadPool>(total_threads > 0 ? total_threads - 1 : 0);
+    ThreadPool* old = global_slot();
+    global_slot() = new ThreadPool(total_threads > 0 ? total_threads - 1 : 0);
+    delete old;   // an explicit call, not static destruction, so joining here is fine
 }
 
 }  // namespace nn

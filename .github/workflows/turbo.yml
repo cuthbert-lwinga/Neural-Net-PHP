@@ -80,6 +80,7 @@ jobs:
     name: php ${{ matrix.php }} on ${{ matrix.platform }}
     needs: [linux, macos, windows]
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +113,7 @@ jobs:
     name: php on ${{ matrix.platform }}
     needs: [linux]
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
