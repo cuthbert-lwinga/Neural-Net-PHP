@@ -28,7 +28,25 @@ std::unique_ptr<ThreadPool>& global_slot() {
 
 ThreadPool::ThreadPool(size_t workers) {
     workers_.reserve(workers);
+#if defined(_WIN32)
     for (size_t i = 0; i < workers; ++i) workers_.emplace_back([this] { worker_loop(); });
+#else
+    // std::thread can't choose a stack size, and musl (Alpine) gives threads only 128 KB, which deep
+    // Eigen kernels overflow. The library is loaded with dlopen (PHP FFI), so linker flags can't fix it.
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 8u << 20);
+    for (size_t i = 0; i < workers; ++i) {
+        pthread_t t;
+        auto entry = [](void* self) -> void* {
+            static_cast<ThreadPool*>(self)->worker_loop();
+            return nullptr;
+        };
+        if (pthread_create(&t, &attr, entry, this) != 0) break;   // fewer workers is still correct
+        workers_.push_back(t);
+    }
+    pthread_attr_destroy(&attr);
+#endif
 }
 
 ThreadPool::~ThreadPool() {
@@ -37,7 +55,11 @@ ThreadPool::~ThreadPool() {
         stop_ = true;
     }
     cv_.notify_all();
+#if defined(_WIN32)
     for (auto& t : workers_) t.join();
+#else
+    for (pthread_t t : workers_) pthread_join(t, nullptr);
+#endif
 }
 
 void ThreadPool::worker_loop() {

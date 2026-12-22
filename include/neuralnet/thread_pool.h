@@ -10,6 +10,9 @@
 #include <queue>
 #include <thread>
 #include <vector>
+#if !defined(_WIN32)
+#include <pthread.h>
+#endif
 
 namespace nn {
 
@@ -39,7 +42,11 @@ public:
 private:
     void worker_loop();
 
+#if defined(_WIN32)
     std::vector<std::thread> workers_;
+#else
+    std::vector<pthread_t> workers_;   // raw pthreads so workers get 8 MB stacks (musl's default is 128 KB)
+#endif
     std::queue<std::function<void()>> tasks_;
     std::mutex mutex_;
     std::condition_variable cv_;

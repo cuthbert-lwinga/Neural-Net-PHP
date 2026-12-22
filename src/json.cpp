@@ -2,6 +2,8 @@
 
 #include <cctype>
 #include <charconv>
+#include <locale>
+#include <sstream>
 #include <cmath>
 #include <cstdio>
 
@@ -61,9 +63,13 @@ private:
         if (s_[pos_] == '-') ++pos_;
         while (pos_ < s_.size() && (std::isdigit(static_cast<unsigned char>(s_[pos_])) || s_[pos_] == '.' ||
                                     s_[pos_] == 'e' || s_[pos_] == 'E' || s_[pos_] == '+' || s_[pos_] == '-')) ++pos_;
+        // A stream with the classic locale: locale-proof (PHP or the host app may call setlocale), and
+        // unlike std::from_chars for double it exists on every platform (Apple's libc++ lacks it before macOS 13.3).
+        std::istringstream in(std::string(s_.data() + start, pos_ - start));
+        in.imbue(std::locale::classic());
         double value = 0.0;
-        auto res = std::from_chars(s_.data() + start, s_.data() + pos_, value);
-        if (res.ec != std::errc() || res.ptr != s_.data() + pos_) fail("bad number");
+        in >> value;
+        if (in.fail() || in.peek() != std::char_traits<char>::eof()) fail("bad number");
         return Value(value);
     }
 
