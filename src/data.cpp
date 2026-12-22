@@ -35,7 +35,7 @@ std::pair<Tensor, Tensor> sine(int64_t samples) {
     for (int64_t i = 0; i < samples; ++i) {
         const float x = static_cast<float>(i) / static_cast<float>(samples);
         X[i] = x;
-        y[i] = std::sin(2.0f * static_cast<float>(M_PI) * x);
+        y[i] = std::sin(2.0f * 3.14159265358979323846f * x);
     }
     return {std::move(X), std::move(y)};
 }

@@ -37,7 +37,9 @@ else ifeq ($(UNAME),Darwin)
   SHARED_LDFLAGS := -dynamiclib -install_name @rpath/libneuralnet.dylib
 else
   SHARED := $(OUT)/libneuralnet.so
-  SHARED_LDFLAGS := -shared -static-libstdc++ -static-libgcc -Wl,--no-undefined -Wl,--exclude-libs,ALL
+  # -z stack-size: musl (Alpine) gives threads only 128 KB of stack; this raises it to 8 MB when the
+  # library loads. glibc ignores it.
+  SHARED_LDFLAGS := -shared -static-libstdc++ -static-libgcc -Wl,--no-undefined -Wl,--exclude-libs,ALL -Wl,-z,stack-size=8388608
 endif
 
 LIB_SRCS := $(wildcard src/*.cpp)
