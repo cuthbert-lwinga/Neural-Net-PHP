@@ -1,0 +1,121 @@
+#include "glnn/thread_pool.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <exception>
+#include <memory>
+
+namespace glnn {
+
+namespace {
+thread_local bool tl_in_pool = false;
+
+size_t default_threads() {
+    if (const char* env = std::getenv("GLNN_THREADS")) {
+        long n = std::strtol(env, nullptr, 10);
+        if (n >= 1 && n <= 1024) return static_cast<size_t>(n);
+    }
+    unsigned hw = std::thread::hardware_concurrency();
+    return hw ? hw : 1;
+}
+
+std::unique_ptr<ThreadPool>& global_slot() {
+    static std::unique_ptr<ThreadPool> pool;
+    return pool;
+}
+}  // namespace
+
+ThreadPool::ThreadPool(size_t workers) {
+    workers_.reserve(workers);
+    for (size_t i = 0; i < workers; ++i) workers_.emplace_back([this] { worker_loop(); });
+}
+
+ThreadPool::~ThreadPool() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stop_ = true;
+    }
+    cv_.notify_all();
+    for (auto& t : workers_) t.join();
+}
+
+void ThreadPool::worker_loop() {
+    tl_in_pool = true;
+    while (true) {
+        std::function<void()> task;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            cv_.wait(lock, [this] { return stop_ || !tasks_.empty(); });
+            if (stop_ && tasks_.empty()) return;
+            task = std::move(tasks_.front());
+            tasks_.pop();
+        }
+        task();
+    }
+}
+
+void ThreadPool::parallel_for(int64_t n, int64_t min_chunk, const std::function<void(int64_t, int64_t)>& fn) {
+    if (n <= 0) return;
+    min_chunk = std::max<int64_t>(1, min_chunk);
+    int64_t chunks = std::min<int64_t>(static_cast<int64_t>(concurrency()), (n + min_chunk - 1) / min_chunk);
+    if (chunks <= 1 || tl_in_pool) {
+        fn(0, n);
+        return;
+    }
+
+    struct Shared {
+        std::atomic<int64_t> remaining;
+        std::mutex m;
+        std::condition_variable done;
+        std::exception_ptr error;
+    };
+    auto shared = std::make_shared<Shared>();
+    shared->remaining = chunks;
+
+    auto run_chunk = [shared, &fn, n, chunks](int64_t c) {
+        int64_t begin = n * c / chunks;
+        int64_t end = n * (c + 1) / chunks;
+        try {
+            fn(begin, end);
+        } catch (...) {
+            std::lock_guard<std::mutex> lock(shared->m);
+            if (!shared->error) shared->error = std::current_exception();
+        }
+        if (--shared->remaining == 0) {
+            std::lock_guard<std::mutex> lock(shared->m);
+            shared->done.notify_all();
+        }
+    };
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (int64_t c = 1; c < chunks; ++c) tasks_.emplace([run_chunk, c] { run_chunk(c); });
+    }
+    cv_.notify_all();
+
+    // The caller does chunk 0 itself, flagged as a pool thread so nested calls stay inline.
+    tl_in_pool = true;
+    run_chunk(0);
+    tl_in_pool = false;
+
+    std::unique_lock<std::mutex> lock(shared->m);
+    shared->done.wait(lock, [&] { return shared->remaining.load() == 0; });
+    if (shared->error) std::rethrow_exception(shared->error);
+}
+
+ThreadPool& ThreadPool::global() {
+    auto& slot = global_slot();
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        if (!slot) slot = std::make_unique<ThreadPool>(default_threads() - 1);
+    });
+    return *slot;
+}
+
+void ThreadPool::set_global_threads(size_t total_threads) {
+    global();  // make sure call_once has run
+    global_slot() = std::make_unique<ThreadPool>(total_threads > 0 ? total_threads - 1 : 0);
+}
+
+}  // namespace glnn

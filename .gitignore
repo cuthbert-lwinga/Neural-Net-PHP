@@ -1,0 +1,9 @@
+build/
+kaggle/kernel/
+kaggle/kernel_zoo/
+*.o
+*.d
+*.gnn
+*.gnn.tmp
+.DS_Store
+__pycache__/

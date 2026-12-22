@@ -1,101 +1,70 @@
-# Compiler and flags
-CXX = g++
-CXXFLAGS = -std=c++17 -Wall -O3 -pthread
+# glnn: build with `make`, test with `make test`.
+#   make NATIVE=0      portable build (no -march=native), e.g. to copy the binary to another machine
+#   make BUILD=debug   debug build with address/undefined-behaviour sanitizers
 
-# Include directories
-INCLUDES = -I./eigen -I./ThreadManager -I.
+CXX      ?= g++
+BUILD    ?= release
+NATIVE   ?= 1
+PYTHON   ?= python3
 
-# Source files
-SRCS = main.cpp \
-       matrixwrapper.cpp \
-       ThreadManager/ThreadManager.cpp \
-       layer_dense.cpp \
-       utility.cpp \
-       Loss.cpp \
-       Activation_Softmax.cpp \
-       Activation_ReLU.cpp \
-       Loss_CategoricalCrossentropy.cpp \
-       Activation_Softmax_Loss_CategoricalCrossentropy.cpp \
-       Optimizer.cpp \
-       Optimizer_SGD.cpp \
-       Optimizer_Adagrad.cpp \
-       Optimizer_RMSprop.cpp \
-       Optimizer_Adam.cpp \
-       Layer.cpp \
-       Layer_Dropout.cpp \
-       Activation_Sigmoid.cpp \
-       Loss_BinaryCrossentropy.cpp \
-       Activation_Linear.cpp \
-       Loss_MeanSquaredError.cpp \
-       Loss_MeanAbsoluteError.cpp \
-       Accuracy.cpp \
-       Accuracy_Categorical.cpp \
-       Accuracy_Regression.cpp \
-       Model.cpp
+WARN     := -Wall -Wextra -Wshadow -Wpedantic -Wno-unused-parameter
+CXXFLAGS := -std=c++17 -pthread $(WARN) -Iinclude -isystem third_party/eigen -isystem third_party/stb -MMD -MP
+LDFLAGS  := -pthread
 
-# Object files with directory structure maintained
-OBJS = $(SRCS:.cpp=.o)
-
-# Output binary
-TARGET = neural_network
-
-# Build type (Debug/Release)
-BUILD_TYPE ?= Release
-
-# Debug flags
-ifeq ($(BUILD_TYPE),Debug)
-    CXXFLAGS += -g -DDEBUG
+ifeq ($(BUILD),debug)
+  CXXFLAGS += -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+  LDFLAGS  += -fsanitize=address,undefined
+  OUT      := build/debug
 else
-    CXXFLAGS += -O3 -DNDEBUG
+  CXXFLAGS += -O3 -DNDEBUG
+  OUT      := build/release
+  ifeq ($(NATIVE),1)
+    CXXFLAGS += -march=native
+  endif
 endif
 
-# OS detection
-ifeq ($(OS),Windows_NT)
-    TARGET := $(TARGET).exe
-    RM := del /Q /F
-else
-    RM := rm -f
-endif
+LIB_SRCS := $(wildcard src/*.cpp)
+LIB_OBJS := $(LIB_SRCS:src/%.cpp=$(OUT)/obj/src/%.o)
+LIB      := $(OUT)/libglnn.a
+BINS     := $(OUT)/glnn $(OUT)/spiral $(OUT)/tests
 
-# Default target
-all: $(TARGET)
+.PHONY: all test interop clean help eigen-check
+all: $(BINS)
 
-# Link the program
-$(TARGET): $(OBJS)
-	@echo "Linking $(TARGET)..."
-	@$(CXX) $(OBJS) -o $(TARGET)
-	@echo "Build complete!"
+$(OUT)/obj/%.o: %.cpp | eigen-check
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Compile source files
-%.o: %.cpp
-	@echo "Compiling $<..."
-	@$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+$(LIB): $(LIB_OBJS)
+	ar rcs $@ $^
 
-# Clean build files
+$(OUT)/glnn: $(OUT)/obj/tools/glnn.o $(LIB)
+	$(CXX) $^ -o $@ $(LDFLAGS)
+
+$(OUT)/spiral: $(OUT)/obj/examples/spiral.o $(LIB)
+	$(CXX) $^ -o $@ $(LDFLAGS)
+
+$(OUT)/tests: $(OUT)/obj/tests/tests.o $(LIB)
+	$(CXX) $^ -o $@ $(LDFLAGS)
+
+test: $(OUT)/tests $(OUT)/glnn
+	$(OUT)/tests
+	$(PYTHON) -I tests/interop.py $(OUT)/glnn
+
+# Python <-> C++ file round trips, using only the Python standard library.
+interop: $(OUT)/glnn
+	$(PYTHON) -I tests/interop.py $(OUT)/glnn
+
+eigen-check:
+	@test -f third_party/eigen/Eigen/Core || { echo "Eigen is missing: run 'git submodule update --init'"; exit 1; }
+
 clean:
-	@echo "Cleaning build files..."
-	@$(RM) $(OBJS) $(TARGET)
-	@$(RM) ThreadManager/*.o
-	@echo "Clean complete!"
+	rm -rf build
 
-# Show help
 help:
-	@echo "Available targets:"
-	@echo "  all        : Build the project (default)"
-	@echo "  clean      : Remove build files"
-	@echo "  help       : Show this help message"
-	@echo ""
-	@echo "Configuration:"
-	@echo "  BUILD_TYPE : Debug or Release (current: $(BUILD_TYPE))"
-	@echo "  CXX        : Compiler (current: $(CXX))"
-	@echo "  CXXFLAGS   : Compiler flags (current: $(CXXFLAGS))"
+	@echo "make              build library, CLI (glnn), example (spiral) and tests into $(OUT)"
+	@echo "make test         run the C++ tests and the Python interop tests"
+	@echo "make NATIVE=0     portable binary"
+	@echo "make BUILD=debug  debug build with sanitizers"
 
-# Phony targets
-.PHONY: all clean help
-
-# Dependencies
--include $(OBJS:.o=.d)
-
-# Generate dependency files
-%.d: %.cpp
-	@$(CXX) $(CXXFLAGS) $(INCLUDES) -MM -MT $(@:.d=.o) $< > $@
+-include $(shell find build -name '*.d' 2>/dev/null)
