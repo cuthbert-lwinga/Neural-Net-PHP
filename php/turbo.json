@@ -2,5 +2,51 @@
  "format": "neuralnet-turbo",
  "version": "0.5.0",
  "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/turbo-v0.5.0/",
- "builds": {}
+ "builds": {
+  "linux-arm64": {
+   "file": "neuralnet-linux-arm64.so",
+   "size": 2666488,
+   "sha256": "ce9a1a528727daa3e9ff0efe820e259825493dd643957df7e90aa688e4d817b3"
+  },
+  "linux-musl-arm64": {
+   "file": "neuralnet-linux-musl-arm64.so",
+   "size": 2819240,
+   "sha256": "56462bcfe951e9632b797bd1596d3a16feb62d5ac0461e790fcb5b89d4f30999"
+  },
+  "linux-musl-x64-avx2": {
+   "file": "neuralnet-linux-musl-x64-avx2.so",
+   "size": 2883872,
+   "sha256": "486c0c6aa634605a32fa0014288527cf629702cb4d39c8ea418af521f58cc9c5"
+  },
+  "linux-musl-x64": {
+   "file": "neuralnet-linux-musl-x64.so",
+   "size": 2818296,
+   "sha256": "7fd09dd3570ab656bdc29bb2e34a5ed4b84ca1991cac87e6a2ac9dca39b89861"
+  },
+  "linux-x64-avx2": {
+   "file": "neuralnet-linux-x64-avx2.so",
+   "size": 2725216,
+   "sha256": "35bde0355cf51ba99de7eec9a930d385f3d617cbaafd09b8efbf004729089c8a"
+  },
+  "linux-x64": {
+   "file": "neuralnet-linux-x64.so",
+   "size": 2662712,
+   "sha256": "67719324c345ab307f669c414e461774d2f5226e50616be0e26a1755bcf6d785"
+  },
+  "macos-arm64": {
+   "file": "neuralnet-macos-arm64.dylib",
+   "size": 865888,
+   "sha256": "ec55422e4e181ec2117bd1e9c29505e6c000f75a28b26b01146a775be2bd2aac"
+  },
+  "macos-x64": {
+   "file": "neuralnet-macos-x64.dylib",
+   "size": 925816,
+   "sha256": "91592bac3d86a12e048dd9b51698b3ea7f9e939c902280f48c189eabf7f34f8a"
+  },
+  "windows-x64": {
+   "file": "neuralnet-windows-x64.dll",
+   "size": 3988578,
+   "sha256": "a0dbe51e89e4f3a749b34c75d68ce27cc1623c6059eaa4163bc262d2cf10bcfd"
+  }
+ }
 }
