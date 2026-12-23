@@ -119,6 +119,8 @@ lets that through.
 
 ### Semantic search 🔎
 
+![semantic search: each query finds the right help article by meaning](docs/gifs/search.gif)
+
 ```php
 $e = NeuralNet::embeddings();                  // or NeuralNet::embeddings('bge') for better search
 
@@ -154,6 +156,8 @@ It compares every item, which is instant up to tens of thousands of items with t
 millions, use a real vector database.
 
 ### Tag anything, no training 🏷️
+
+![tagging support messages by meaning, and flagging 'hello' as unsure](docs/gifs/tagger.gif)
 
 Describe your tags in a few words, and each text gets the closest one by meaning:
 
@@ -197,7 +201,11 @@ NeuralNet::photoQuality()->check($_FILES['photo']['tmp_name']);   // 'good', 'bl
 NeuralNet::doodle()->guess('drawing.png');                 // ['apple' => 0.9013, 'eye' => 0.0085, 'cake' => 0.008]
 ```
 
+![finding every line on a receipt and reading the whole page](docs/gifs/page.gif)
+
 **Blur faces for privacy, crop thumbnails around faces** (these two need GD):
+
+![blurring and pixelating a face, then a thumbnail framed on the face](docs/gifs/blur.gif)
 
 ```php
 imagejpeg(NeuralNet::faces()->blur('selfie.jpg'), 'anonymous.jpg');               // or blur($img, 'pixelate')
@@ -208,6 +216,8 @@ BlazeFace is made for selfie distance (the front camera); faces far away in a gr
 different detector.
 
 **Passports and ID cards** (the machine-readable zone, the two or three `<<<` lines at the bottom):
+
+![reading the machine-readable zone of a specimen passport and checking every check digit](docs/gifs/passport.gif)
 
 ```php
 $id = NeuralNet::mrz()->read('passport.jpg');
