@@ -87,7 +87,8 @@ each: what it's for, its license and credits, and how well it does.
 | 💬 | `NeuralNet::embeddings()` | [sentence embeddings](#glossary-) for search and "find similar" (MiniLM) | same numbers as sentence-transformers |
 | 💬 | `NeuralNet::embeddings('bge')` | stronger embeddings for search (BGE small) | same numbers as Hugging Face |
 | 📷 | `NeuralNet::faces()` | faces + eyes, nose, mouth, ears | Google MediaPipe's BlazeFace |
-| 📷 | `NeuralNet::ocr()` | reads one line of printed text | 97.3% of lines exactly right on a font it never saw |
+| 📷 | `NeuralNet::ocr()` | reads printed text: one line, or a whole page / receipt / screenshot | 97.3% of lines exactly right on a font it never saw; finds 96% of lines (F1 0.97) |
+| 🛂 | `NeuralNet::mrz()` | reads passports and ID cards (the `<<<` lines): names, number, dates, all check digits verified | ICAO 9303 passports, ID cards and visas |
 | 📷 | `NeuralNet::photoQuality()` | is this photo blurry, too dark or overexposed? | 99.7% on synthetic tests (fine-tune on real photos) |
 | 📷 | `NeuralNet::doodle()` | guesses your sketch out of 40 things | 94.2% first guess, 98.0% in the top 3 |
 | 📱 | `NeuralNet::activity()` | walking / stairs / sitting / standing / lying, from phone sensors | 93.4% |
@@ -188,8 +189,10 @@ foreach (NeuralNet::faces()->detect('selfie.jpg') as $face) {
     $face->landmarks['left_eye'];    // [244.6, 108.6]; also right_eye, nose, mouth, right_ear, left_ear
 }
 
-NeuralNet::ocr()->read('label.png');                       // 'Protein 12.5g'
+NeuralNet::ocr()->read('label.png');                       // one line: 'Protein 12.5g'
 NeuralNet::ocr()->readWithConfidence('label.png');         // ['text' => 'Protein 12.5g', 'confidence' => 0.9804]
+NeuralNet::ocr()->text('receipt.jpg');                     // the whole page: "TOTAL 43.99\nVISA ****1234\n..."
+NeuralNet::ocr()->readPage('receipt.jpg');                 // [['text' => 'TOTAL', 'confidence' => 0.99, 'box' => [x1, y1, x2, y2]], ...]
 NeuralNet::photoQuality()->check($_FILES['photo']['tmp_name']);   // 'good', 'blurry', 'too_dark' or 'overexposed'
 NeuralNet::doodle()->guess('drawing.png');                 // ['apple' => 0.9013, 'eye' => 0.0085, 'cake' => 0.008]
 ```
@@ -202,7 +205,25 @@ imagejpeg(NeuralNet::faces()->smartCrop('profile.jpg', 200, 200), 'thumb.jpg'); 
 ```
 
 BlazeFace is made for selfie distance (the front camera); faces far away in a group photo need a
-different detector. OCR reads one line, so crop to the line first.
+different detector.
+
+**Passports and ID cards** (the machine-readable zone, the two or three `<<<` lines at the bottom):
+
+```php
+$id = NeuralNet::mrz()->read('passport.jpg');
+$id['surname'];          // 'ERIKSSON'
+$id['given_names'];      // 'ANNA MARIA'
+$id['document_number'];  // 'L898902C3'
+$id['birth_date'];       // '1974-08-12'
+$id['expiry_date'];      // '2012-04-15'
+$id['valid'];            // true only if every check digit agrees
+```
+
+It fixes what OCR mixes up (O and 0, I and 1, a dropped `<`) using the field types and check digits,
+and `Mrz::parse([$line1, $line2])` parses lines you already have. It reads what's printed; it
+doesn't prove the document is real. Reading a whole page takes ~0.4 s with the turbo, ~30 s in
+plain PHP, so turn the turbo on for this one. The text finder was trained on synthetic pages:
+screenshots, labels and documents work well; hard phone photos (curved, dark, tilted a lot) may not.
 
 ### Phone sensors 📱
 
@@ -262,6 +283,7 @@ One call (one text or image), after the model is loaded. 8-thread laptop CPU, PH
 | `photoQuality` | 21 ms | 0.37 s | ~40 MB |
 | `doodle` | 6 ms | 0.83 s | ~45 MB |
 | `ocr` | 19 ms | 1.9 s | ~85 MB |
+| `ocr()->findLines` (one page) | 64 ms | 3.3 s | ~245 MB |
 | `embeddings()` (MiniLM) | 6 ms | 0.77 s | ~75 MB |
 | `embeddings('bge')` | 10 ms | 1.5 s | ~130 MB |
 | `toxicity` | 29 ms | 5.4 s | ~450 MB |
@@ -586,7 +608,7 @@ docs/FORMAT.md  .nnp file format
 5. ~~Model zoo: 10 permissively licensed pretrained models, OCR, classifiers, face landmarks~~ ✅
 6. ~~PHP gang again: pure-PHP engine + C++ turbo through FFI, Composer package~~ ✅ 🐘
 7. ~~Tagger, duplicates, vector index, face blur / smart crop, LightGBM in PHP~~ ✅ · XGBoost next
-8. Text detection (find the lines for OCR), YOLOX trained on permissive data, RoBERTa/BPE tokenizer
+8. ~~Text detection (find the lines for OCR), whole-page OCR, passport / ID card MRZ~~ ✅ · YOLOX trained on permissive data, RoBERTa/BPE tokenizer
 9. Serving: a long-running local service with models loaded once
 10. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
 

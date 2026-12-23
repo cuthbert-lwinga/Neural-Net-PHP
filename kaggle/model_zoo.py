@@ -27,9 +27,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from export_pytorch import (LSTM, GRU, byte_tokenizer, ctc_greedy_decode, decode_detections, encode_bytes,
+from export_pytorch import (LSTM, GRU, byte_tokenizer, ctc_greedy_decode, decode_detections, decode_text_lines, encode_bytes,
                             export_byte_text_test_vectors, export_detection_test_vectors, export_model, export_ocr_test,
-                            export_preprocess_test, export_test_vectors, export_text_test_vectors, export_transformer,
+                            export_preprocess_test, export_test_vectors, export_text_lines_test, export_text_test_vectors,
+                            export_transformer,
                             ocr_preprocess, preprocess_image)
 
 OUT = "/kaggle/working/zoo" if os.path.isdir("/kaggle/working") else "zoo"
@@ -661,6 +662,351 @@ def edit_distance(a, b):
     return prev[-1]
 
 
+# ================================================================ 8b. text-line detector (trained here, synthetic pages)
+
+TEXTLINES = {"preprocess": {"size": [640, 640], "resize": "letterbox", "filter": "area", "pad_value": 255.0, "scale": 1 / 255,
+                            "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]},
+             "stride": 4, "threshold": 0.3, "box_threshold": 0.5, "shrink": 0.2, "min_pixels": 3}
+
+
+class TextLineNet(nn.Module):
+    """Small FPN: MobileNet-style encoder to 1/32, top-down merge to 1/4, one 'text here' map (sigmoid)."""
+
+    def __init__(self):
+        super().__init__()
+
+        def cbr(cin, cout, s=1):
+            return nn.Sequential(nn.Conv2d(cin, cout, 3, s, 1, bias=False), nn.BatchNorm2d(cout), nn.ReLU())
+
+        def ds(cin, cout, s=1):   # depthwise 3x3 + pointwise 1x1
+            return nn.Sequential(nn.Conv2d(cin, cin, 3, s, 1, groups=cin, bias=False), nn.BatchNorm2d(cin), nn.ReLU(),
+                                 nn.Conv2d(cin, cout, 1, bias=False), nn.BatchNorm2d(cout), nn.ReLU())
+
+        self.s2 = nn.Sequential(cbr(3, 16, 2), ds(16, 32, 2), ds(32, 32))                 # 1/4
+        self.s3 = nn.Sequential(ds(32, 64, 2), ds(64, 64), ds(64, 64))                    # 1/8
+        self.s4 = nn.Sequential(ds(64, 96, 2), ds(96, 96), ds(96, 96), ds(96, 96))        # 1/16
+        self.s5 = nn.Sequential(ds(96, 128, 2), ds(128, 128), ds(128, 128))               # 1/32
+        self.l2, self.l3, self.l4, self.l5 = (nn.Conv2d(c, 48, 1) for c in (32, 64, 96, 128))
+        self.head = nn.Sequential(ds(48, 48), ds(48, 48), nn.Conv2d(48, 32, 1), nn.ReLU(), nn.Conv2d(32, 1, 1), nn.Sigmoid())
+
+    def forward(self, x):
+        c2 = self.s2(x)
+        c3 = self.s3(c2)
+        c4 = self.s4(c3)
+        c5 = self.s5(c4)
+        p = self.l5(c5)
+        p = self.l4(c4) + F.interpolate(p, scale_factor=2.0, mode="nearest")
+        p = self.l3(c3) + F.interpolate(p, scale_factor=2.0, mode="nearest")
+        p = self.l2(c2) + F.interpolate(p, scale_factor=2.0, mode="nearest")
+        return self.head(p)
+
+
+def mono_fonts(fonts):
+    m = [f for f in fonts if any(k in os.path.basename(f).lower() for k in ("mono", "code", "courier"))]
+    return m or fonts
+
+
+def page_text(rng, words, kind):
+    if kind == "mrz":
+        return "".join(rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<<<<") for _ in range(rng.randint(30, 44)))
+    t = random_text(rng, words).strip()
+    return t or rng.choice(words)
+
+
+def make_page(rng, fonts, words, size=640):
+    """A synthetic page (letterboxed like inference: content top-left, white padding) and its line boxes."""
+    from PIL import Image, ImageDraw, ImageFont
+    long_side = size
+    aspect = rng.uniform(0.45, 2.2)
+    w, h = (long_side, max(64, int(long_side / aspect))) if aspect >= 1 else (max(64, int(long_side * aspect)), long_side)
+    mode = rng.random()
+    if mode < 0.5:
+        bg = tuple(rng.randint(200, 255) for _ in range(3))
+    elif mode < 0.65:
+        bg = tuple(rng.randint(150, 235) for _ in range(3))
+    elif mode < 0.82:
+        bg = tuple(rng.randint(0, 70) for _ in range(3))
+    else:
+        bg = tuple(rng.randint(0, 255) for _ in range(3))
+    dark = sum(bg) / 3 < 128
+    img = Image.new("RGB", (w, h), bg)
+    if rng.random() < 0.25:   # gradient / blotches so the background isn't flat
+        a = np.asarray(img).astype(np.float32)
+        gy = np.linspace(0, 1, h)[:, None, None]
+        gx = np.linspace(0, 1, w)[None, :, None]
+        a += (rng.uniform(-60, 60) * gy + rng.uniform(-60, 60) * gx)
+        img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+
+    def ink():
+        if rng.random() < 0.1:   # coloured text
+            return tuple(rng.randint(0, 255) for _ in range(3))
+        return tuple(rng.randint(185, 255) for _ in range(3)) if dark else tuple(rng.randint(0, 90) for _ in range(3))
+
+    taken = np.zeros((h // 8 + 1, w // 8 + 1), bool)   # coarse occupancy so blocks don't overlap
+
+    def free(x1, y1, x2, y2):
+        return not taken[max(0, y1 // 8):y2 // 8 + 1, max(0, x1 // 8):x2 // 8 + 1].any()
+
+    def take(x1, y1, x2, y2):
+        taken[max(0, y1 // 8):y2 // 8 + 1, max(0, x1 // 8):x2 // 8 + 1] = True
+
+    boxes = []
+
+    def put(x, y, text, font, color):
+        """Draws one segment; its box spans the font's line height (so '....' and 'Ag' get the same height)."""
+        l, _, r, _ = d.textbbox((x, y), text, font=font)
+        _, at, _, ab = d.textbbox((x, y), "Ag|", font=font)
+        if r - l < 2:
+            return None
+        d.text((x, y), text, font=font, fill=color)
+        boxes.append([l, at, r, ab])
+        return l, at, r, ab
+
+    for _ in range(rng.randint(1, 4)):
+        kind = rng.choices(["paragraph", "receipt", "table", "heading", "scatter", "mrz"], [30, 20, 18, 12, 14, 6])[0]
+        fpath = rng.choice(mono_fonts(fonts) if kind in ("receipt", "mrz") else fonts)
+        px = rng.choice([rng.randint(9, 16), rng.randint(12, 26), rng.randint(20, 48)]) if kind != "heading" else rng.randint(24, 64)
+        font = ImageFont.truetype(fpath, px)
+        color = ink()
+        bw, lines = rng.randint(min(w, 120), w), rng.randint(1, 14 if kind != "heading" else 2)
+        lh = int(px * rng.uniform(1.25, 2.0))
+        bh = lines * lh
+        for _try in range(12):
+            bx, by = rng.randint(0, max(0, w - bw)), rng.randint(0, max(0, h - bh))
+            if free(bx, by, bx + bw, by + bh):
+                break
+        else:
+            continue
+        take(bx, by, bx + bw, by + bh)
+        if kind == "scatter":
+            for _ in range(rng.randint(2, 10)):
+                f2 = ImageFont.truetype(rng.choice(fonts), rng.randint(9, 40))
+                x, y = rng.randint(bx, bx + bw), rng.randint(by, by + bh)
+                t = page_text(rng, words, "scatter")
+                l, t0, r, b0 = d.textbbox((x, y), t, font=f2)
+                if r <= w and b0 <= h and all(r < bb[0] - 4 or l > bb[2] + 4 or b0 < bb[1] - 4 or t0 > bb[3] + 4 for bb in boxes):
+                    put(x, y, t, f2, ink())
+            continue
+        for i in range(lines):
+            y = by + i * lh
+            if y + lh > h:
+                break
+            if kind in ("receipt", "table"):
+                left = page_text(rng, words, kind)
+                right = rng.choice(["%.2f" % rng.uniform(0, 300), "%dg" % rng.randint(0, 999), "%d%%" % rng.randint(0, 100),
+                                    "x%d" % rng.randint(1, 9), "%d kcal" % rng.randint(0, 900)])
+                a = put(bx, y, left, font, color)
+                rw = d.textbbox((0, 0), right, font=font)[2]
+                if a and bx + bw - rw > a[2] + 2 * px:
+                    put(bx + bw - rw, y, right, font, color)
+                if kind == "table" and rng.random() < 0.6:   # rules between rows: lines near text that are NOT text
+                    yy = y + lh - max(1, (lh - px) // 3)
+                    d.line([(bx, yy), (bx + bw, yy)], fill=color, width=rng.randint(1, 2))
+            else:
+                text, tries = page_text(rng, words, kind), 0
+                while tries < 6 and d.textbbox((0, 0), text + " x", font=font)[2] < bw * rng.uniform(0.5, 1.0):
+                    text += " " + rng.choice(words)
+                    tries += 1
+                while len(text) > 1 and d.textbbox((0, 0), text, font=font)[2] > bw:
+                    text = text[:-1]
+                tw = d.textbbox((0, 0), text, font=font)[2]
+                x = bx + (bw - tw) // 2 if rng.random() < 0.2 else bx
+                put(x, y, text, font, color)
+
+    # Clutter that is not text: rules, boxes, blocks, barcodes, dots, circles.
+    for _ in range(rng.randint(0, 8)):
+        c = ink() if rng.random() < 0.7 else tuple(rng.randint(0, 255) for _ in range(3))
+        x1, y1 = rng.randint(0, w - 1), rng.randint(0, h - 1)
+        x2, y2 = min(w - 1, x1 + rng.randint(5, w // 2)), min(h - 1, y1 + rng.randint(5, h // 2))
+        k = rng.random()
+        if any(not (x2 < b[0] or x1 > b[2] or y2 < b[1] or y1 > b[3]) for b in boxes) and k > 0.35:
+            continue   # big clutter must not cover text (thin rules may)
+        if k < 0.35:
+            d.line([(x1, y1), (x2, y1 if rng.random() < 0.5 else y2)], fill=c, width=rng.randint(1, 3))
+        elif k < 0.5:
+            d.rectangle([x1, y1, x2, y2], outline=c, width=rng.randint(1, 3))
+        elif k < 0.62:
+            d.rectangle([x1, y1, x2, y2], fill=c)
+        elif k < 0.78:
+            x = x1
+            while x < x2:   # barcode
+                wbar = rng.randint(1, 4)
+                d.rectangle([x, y1, x + wbar - 1, min(y2, y1 + 60)], fill=c)
+                x += wbar + rng.randint(1, 4)
+        elif k < 0.9:
+            r = rng.randint(3, 40)
+            d.ellipse([x1, y1, x1 + r, y1 + r], outline=c, width=rng.randint(1, 3))
+        else:
+            for _ in range(rng.randint(5, 60)):
+                xx, yy = rng.randint(0, w - 3), rng.randint(0, h - 3)
+                d.rectangle([xx, yy, xx + 1, yy + 1], fill=c)
+
+    # Camera-ish damage: small rotation, blur, noise, JPEG.
+    from PIL import ImageFilter
+    if rng.random() < 0.35:
+        ang = rng.uniform(-3, 3)
+        img = img.rotate(ang, resample=Image.BILINEAR, fillcolor=bg)
+        cx, cy, t = w / 2, h / 2, math.radians(-ang)
+        rot = []
+        for (x1, y1, x2, y2) in boxes:
+            pts = [(x1, y1), (x2, y1), (x1, y2), (x2, y2)]
+            pts = [(cx + (x - cx) * math.cos(t) - (y - cy) * math.sin(t), cy + (x - cx) * math.sin(t) + (y - cy) * math.cos(t)) for x, y in pts]
+            xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+            # axis-aligned box of the rotated line, trimmed back towards the line's own height
+            hh = (y2 - y1)
+            mid = (min(ys) + max(ys)) / 2
+            rot.append([min(xs), mid - hh / 2, max(xs), mid + hh / 2])
+        boxes = rot
+    if rng.random() < 0.35:
+        img = img.filter(ImageFilter.GaussianBlur(rng.uniform(0.3, 1.2)))
+    a = np.asarray(img).astype(np.float32)
+    if rng.random() < 0.5:
+        a = a + np.random.RandomState(rng.randint(0, 1 << 30)).normal(0, rng.uniform(2, 12), a.shape)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    if rng.random() < 0.4:
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=rng.randint(30, 90))
+        img = Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
+    page = np.full((size, size, 3), 255, np.uint8)
+    page[:h, :w] = np.asarray(img)
+    boxes = [[max(0.0, x1), max(0.0, y1), min(float(w), x2), min(float(h), y2)] for x1, y1, x2, y2 in boxes]
+    return page, [b for b in boxes if b[2] - b[0] >= 2 and b[3] - b[1] >= 2], (w, h)
+
+
+def text_targets(boxes, size=640, stride=4, shrink=0.2):
+    """Shrunk line boxes rasterised at 1/stride, plus a weight map that ignores text too small to learn."""
+    n = size // stride
+    target = np.zeros((n, n), np.float32)
+    weight = np.ones((n, n), np.float32)
+    centers = (np.arange(n) + 0.5) * stride
+    for x1, y1, x2, y2 in boxes:
+        hgt = y2 - y1
+        s = shrink * hgt
+        ys = (centers >= y1 + s) & (centers <= y2 - s)
+        xs = (centers >= x1 + s) & (centers <= x2 - s)
+        if hgt < 7 or not ys.any() or not xs.any():   # too small for a 1/4 map: don't punish either answer
+            yy = (centers >= y1) & (centers <= y2)
+            xx = (centers >= x1) & (centers <= x2)
+            weight[np.ix_(yy, xx)] = 0.0
+            continue
+        target[np.ix_(ys, xs)] = 1.0
+    return target, weight
+
+
+class PageData(torch.utils.data.IterableDataset):
+    def __init__(self, fonts, words, batch, seed):
+        self.fonts, self.words, self.batch, self.seed = fonts, words, batch, seed
+
+    def __iter__(self):
+        info = torch.utils.data.get_worker_info()
+        rng = random.Random(self.seed + (info.id if info else 0) * 7919)
+        while True:
+            xs, ts, ws = [], [], []
+            for _ in range(self.batch):
+                page, boxes, _ = make_page(rng, self.fonts, self.words)
+                t, wgt = text_targets(boxes, shrink=TEXTLINES["shrink"])
+                xs.append((torch.from_numpy(page).permute(2, 0, 1).float() / 255 - 0.5) / 0.5)
+                ts.append(torch.from_numpy(t))
+                ws.append(torch.from_numpy(wgt))
+            yield torch.stack(xs), torch.stack(ts)[:, None], torch.stack(ws)[:, None]
+
+
+def box_iou(a, b):
+    iw = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    ih = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = iw * ih
+    return inter / max(1e-9, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+
+
+@section("textlines")
+def _textlines():
+    from transformers import AutoTokenizer
+    from PIL import Image as PILImage
+    vocab = AutoTokenizer.from_pretrained("bert-base-uncased").get_vocab()
+    words = [w for w in vocab if w.isalpha() and w.isascii() and len(w) > 1] + [str(i) for i in range(100)]
+    fonts = find_fonts()
+    test_font = fonts[-1]
+    train_fonts = fonts[:-1]
+    model = TextLineNet()
+    loader = torch.utils.data.DataLoader(PageData(train_fonts, words, 12, 3), batch_size=None, num_workers=4)
+    it = iter(loader)
+
+    def batches():
+        while True:
+            X, T, W = next(it)
+            yield X.to(DEVICE), T.to(DEVICE), W.to(DEVICE)
+
+    def loss_fn(m, X, T, W):
+        p = m(X).clamp(1e-6, 1 - 1e-6)
+        bce = (F.binary_cross_entropy(p, T, reduction="none") * W).sum() / W.sum().clamp(min=1)
+        inter = (p * T * W).sum()
+        dice = 1 - (2 * inter + 1) / ((p * W).sum() + (T * W).sum() + 1)
+        return bce + dice
+
+    steps = 9000 if DEVICE == "cuda" else 300
+    secs = train_loop(model, batches(), steps, 2e-3, loss_fn, log_every=500)
+    model.cpu().eval()
+
+    def evaluate(fonts_, n, seed):
+        rng = random.Random(seed)
+        tp = fp = fn = 0
+        for _ in range(n):
+            page, truth, (w, h) = make_page(rng, fonts_, words)
+            truth = [b for b in truth if b[3] - b[1] >= 7]   # the size the model is trained to find
+            with torch.no_grad():
+                x, sx, sy = preprocess_image(page[:h, :w], TEXTLINES["preprocess"])
+                found = decode_text_lines(model(x)[0, 0].numpy(), TEXTLINES, sx, sy, w, h)
+            used = set()
+            for b in found:
+                best, bi = 0.0, -1
+                for i, t in enumerate(truth):
+                    if i not in used:
+                        v = box_iou(b, t)
+                        if v > best:
+                            best, bi = v, i
+                if best >= 0.5:
+                    used.add(bi)
+                    tp += 1
+                else:
+                    fp += 1
+            fn += len(truth) - len(used)
+        prec, rec = tp / max(1, tp + fp), tp / max(1, tp + fn)
+        return round(prec, 4), round(rec, 4), round(2 * prec * rec / max(1e-9, prec + rec), 4)
+
+    p_tr, r_tr, f_tr = evaluate(train_fonts, 200, 91)
+    p_new, r_new, f_new = evaluate([test_font], 200, 92)
+    print("textlines train fonts P/R/F", p_tr, r_tr, f_tr, "unseen font", p_new, r_new, f_new, flush=True)
+
+    meta = {"task": "find lines of printed text (for OCR)", "textlines": TEXTLINES}
+    export_model(model, OUT + "/textlines.nnp", [-1, 3, 640, 640], metadata=meta)
+    rng = random.Random(1234)
+    files, imgs = [], []
+    for i in range(3):
+        page, _, (w, h) = make_page(rng, [test_font], words)
+        PILImage.fromarray(page[:h, :w]).save("%s/textlines_sample_%d.png" % (OUT, i))
+        files.append("textlines_sample_%d.png" % i)
+        imgs.append(page[:h, :w])
+    x0, _, _ = preprocess_image(imgs[0], TEXTLINES["preprocess"])
+    export_test_vectors(model, OUT + "/textlines_test.nnp", x0, tolerance=1e-4)
+    export_preprocess_test(OUT + "/textlines_test_preprocess.nnp", files[0], imgs[0], TEXTLINES["preprocess"])
+    found = export_text_lines_test(model, OUT + "/textlines_test_images.nnp", files, imgs, TEXTLINES)
+    card("textlines", title="Printed text-line detector (small FPN, DBNet-style map)",
+         kind="text detection (fully convolutional, MobileNet-style encoder + FPN)",
+         output="boxes around each line of printed text, for the OCR model to read",
+         source="trained in this notebook on synthetic pages",
+         license="Apache-2.0 (weights); trained on synthetic renders of OFL / Apache / Bitstream Vera licensed fonts",
+         attribution="Fonts: DejaVu, Liberation and Google Fonts families as available: %s" % ", ".join(os.path.basename(f) for f in fonts),
+         metrics={"precision_training_fonts": p_tr, "recall_training_fonts": r_tr, "f1_training_fonts": f_tr,
+                  "precision_unseen_font": p_new, "recall_unseen_font": r_new, "f1_unseen_font": f_new,
+                  "iou_threshold": 0.5, "eval_pages": 200, "sample_lines_found": [len(b) for b in found],
+                  "train_steps": steps, "train_seconds": secs},
+         use="find text lines in screenshots, labels, receipts and documents, then read each with ocr_line. Horizontal "
+             "printed text (up to a few degrees of tilt); not handwriting, curved or vertical text. Synthetic training "
+             "data: expect it to need fine-tuning for hard real photos",
+         cli="neuralnet lines textlines.nnp page.png")
+
+
 # ================================================================ 9. photo quality (trained here, MobileNetV3-small)
 
 QUALITY = ["good", "blurry", "too_dark", "overexposed"]
@@ -898,7 +1244,8 @@ def main():
         run_one(sys.argv[2])
         return
     me = os.path.abspath(__file__)
-    for name in SECTIONS:
+    only = [n for n in os.environ.get("NEURALNET_ZOO_ONLY", "").split(",") if n]
+    for name in [n for n in SECTIONS if not only or n in only]:
         tries = [DEVICE] + (["cpu"] if DEVICE == "cuda" else [])
         for dev in tries:
             env = dict(os.environ, NEURALNET_DEVICE=dev, CUDA_LAUNCH_BLOCKING="1")

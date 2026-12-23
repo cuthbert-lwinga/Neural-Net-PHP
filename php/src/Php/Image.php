@@ -48,6 +48,109 @@ final class Image
         throw new NeuralNetException('image: only PNG can be read without the GD extension; install php-gd or use the C++ turbo');
     }
 
+    /**
+     * Text-line boxes from a detector's probability map; same walk and maths as src/detect.cpp
+     * decode_text_lines. $p is the [h, w] map, row-major.
+     *
+     * @param float[] $p
+     * @return array<int, array{box: float[], score: float}>
+     */
+    public static function decodeTextLines(array $p, int $h, int $w, array $cfg, float $sx, float $sy, int $imageW, int $imageH): array
+    {
+        $thr = (float) ($cfg['threshold'] ?? 0.3);
+        $boxThr = (float) ($cfg['box_threshold'] ?? 0.5);
+        $stride = (float) ($cfg['stride'] ?? 4);
+        $shrink = (float) ($cfg['shrink'] ?? 0.2);
+        $minPx = (int) ($cfg['min_pixels'] ?? 3);
+        $n = $h * $w;
+        $on = [];
+        for ($i = 0; $i < $n; $i++) {
+            $on[$i] = $p[$i] > $thr;
+        }
+        $seen = array_fill(0, $n, false);
+        $boxes = [];
+        $W = (float) $imageW;
+        $H = (float) $imageH;
+        for ($y0 = 0; $y0 < $h; $y0++) {
+            for ($x0 = 0; $x0 < $w; $x0++) {
+                $i0 = $y0 * $w + $x0;
+                if (!$on[$i0] || $seen[$i0]) {
+                    continue;
+                }
+                $seen[$i0] = true;
+                $stack = [$i0];
+                $cnt = 0;
+                $total = 0.0;
+                $x1 = $x2 = $x0;
+                $y1 = $y2 = $y0;
+                while ($stack) {
+                    $i = array_pop($stack);
+                    $y = intdiv($i, $w);
+                    $x = $i - $y * $w;
+                    $cnt++;
+                    $total += $p[$i];
+                    if ($x < $x1) $x1 = $x;
+                    if ($x > $x2) $x2 = $x;
+                    if ($y < $y1) $y1 = $y;
+                    if ($y > $y2) $y2 = $y;
+                    // neighbours in the same order as C++ / Python: up, down, left, right
+                    if ($y > 0 && $on[$j = $i - $w] && !$seen[$j]) { $seen[$j] = true; $stack[] = $j; }
+                    if ($y < $h - 1 && $on[$j = $i + $w] && !$seen[$j]) { $seen[$j] = true; $stack[] = $j; }
+                    if ($x > 0 && $on[$j = $i - 1] && !$seen[$j]) { $seen[$j] = true; $stack[] = $j; }
+                    if ($x < $w - 1 && $on[$j = $i + 1] && !$seen[$j]) { $seen[$j] = true; $stack[] = $j; }
+                }
+                $score = $total / $cnt;
+                if ($cnt < $minPx || $score < $boxThr) {
+                    continue;
+                }
+                $bx1 = $x1 * $stride;
+                $by1 = $y1 * $stride;
+                $bx2 = ($x2 + 1) * $stride;
+                $by2 = ($y2 + 1) * $stride;
+                $grow = $shrink * ($by2 - $by1) / (1.0 - 2.0 * $shrink);
+                $b = [
+                    min(max(($bx1 - $grow) / $sx, 0.0), $W), min(max(($by1 - $grow) / $sy, 0.0), $H),
+                    min(max(($bx2 + $grow) / $sx, 0.0), $W), min(max(($by2 + $grow) / $sy, 0.0), $H),
+                ];
+                if ($b[2] - $b[0] >= 1 && $b[3] - $b[1] >= 1) {
+                    $boxes[] = ['box' => $b, 'score' => $score];
+                }
+            }
+        }
+        usort($boxes, static fn ($a, $b) => [$a['box'][1], $a['box'][0], $a['box'][2], $a['box'][3]]
+            <=> [$b['box'][1], $b['box'][0], $b['box'][2], $b['box'][3]]);
+        return $boxes;
+    }
+
+    /** The pixels inside [x1, x2) x [y1, y2), rounded outwards and clipped (at least 1x1); like C++ crop_image. */
+    public static function crop(self $img, float $x1, float $y1, float $x2, float $y2): self
+    {
+        $a = max(0, min($img->width - 1, (int) floor($x1)));
+        $b = max(0, min($img->height - 1, (int) floor($y1)));
+        $c = max($a + 1, min($img->width, (int) ceil($x2)));
+        $d = max($b + 1, min($img->height, (int) ceil($y2)));
+        $rgb = [];
+        for ($y = $b; $y < $d; $y++) {
+            array_push($rgb, ...array_slice($img->rgb, ($y * $img->width + $a) * 3, ($c - $a) * 3));
+        }
+        return new self($c - $a, $d - $b, $rgb);
+    }
+
+    /** Encodes as an 8-bit RGB PNG (needs only zlib), e.g. to hand a crop to the C++ turbo. */
+    public static function toPng(self $img): string
+    {
+        $raw = '';
+        $row = $img->width * 3;
+        for ($y = 0; $y < $img->height; $y++) {
+            $raw .= "\0" . pack('C*', ...array_slice($img->rgb, $y * $row, $row));
+        }
+        $chunk = static fn (string $type, string $data) => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        return "\x89PNG\r\n\x1a\n"
+            . $chunk('IHDR', pack('NNCCCCC', $img->width, $img->height, 8, 2, 0, 0, 0))
+            . $chunk('IDAT', (string) gzcompress($raw, 6))
+            . $chunk('IEND', '');
+    }
+
     /** File contents if $image is a path, else $image itself (already bytes). */
     public static function bytesOf(string $image): string
     {

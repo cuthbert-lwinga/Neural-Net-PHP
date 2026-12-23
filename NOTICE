@@ -16,5 +16,6 @@ Pretrained models distributed through the model zoo (models/zoo.json):
 - spam: Apache-2.0 (weights); training data CC BY 4.0. SMS Spam Collection, Tiago A. Almeida and José María Gómez Hidalgo, UCI Machine Learning Repository (CC BY 4.0)
 - har: Apache-2.0 (weights); training data CC BY 4.0. Human Activity Recognition Using Smartphones, Anguita et al., UCI Machine Learning Repository (CC BY 4.0)
 - ocr_line: Apache-2.0 (weights); trained on synthetic text rendered with open-licensed fonts. Rendered with open fonts: DejaVu (Bitstream Vera license), Liberation, Noto, Inter, Lato, Merriweather, Montserrat, Oswald, Source Code Pro, Humor Sans (SIL Open Font License) and Droid Sans Fallback (Apache-2.0). The model contains no font data; it learned to read their shapes.
+- textlines: Apache-2.0 (weights); trained on synthetic pages rendered with the same open fonts as ocr_line. The model contains no font data.
 - photo_quality: Apache-2.0 (weights); trained on public-domain scikit-image sample photos and procedural images. scikit-image sample data (public domain / CC0 images)
 - doodle: Apache-2.0 (weights); training data CC BY 4.0. Quick, Draw! dataset by Google (https://github.com/googlecreativelab/quickdraw-dataset), CC BY 4.0

@@ -121,9 +121,23 @@ final class TurboBackend implements Backend
         return ['text' => (string) $r['text'], 'confidence' => round($r['confidence'], 4)];
     }
 
-    /** Encoded image bytes for the C++ decoder (file path, bytes, or a GdImage saved as PNG). */
+    public function textLines(mixed $image): array
+    {
+        $bytes = self::imageBytes($image);
+        $out = $this->json($this->ffi->nn_text_lines($this->model, $bytes, strlen($bytes)));
+        foreach ($out as &$l) {
+            $l['box'] = array_map(static fn ($v) => round($v, 1), $l['box']);
+            $l['score'] = round($l['score'], 4);
+        }
+        return $out;
+    }
+
+    /** Encoded image bytes for the C++ decoder (file path, bytes, a GdImage or an Image, saved as PNG). */
     private static function imageBytes(mixed $image): string
     {
+        if ($image instanceof Image) {
+            return Image::toPng($image);
+        }
         if ($image instanceof \GdImage) {
             ob_start();
             imagepng($image);

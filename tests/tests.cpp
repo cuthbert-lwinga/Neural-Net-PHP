@@ -1332,3 +1332,30 @@ int main() {
     std::printf("%s: %d failure(s)\n", g_failures ? "FAILED" : "PASSED", g_failures);
     return g_failures ? 1 : 0;
 }
+
+TEST(text_lines_decode_and_crop) {
+    // 10x10 map at stride 4: one real line, one faint blob (mean < box_threshold), one speck (< min_pixels).
+    std::vector<float> p(100, 0.0f);
+    for (int y = 2; y <= 3; ++y) for (int x = 1; x <= 6; ++x) p[y * 10 + x] = 0.9f;
+    p[6 * 10 + 2] = p[6 * 10 + 3] = 0.4f;
+    p[8 * 10 + 8] = 0.95f;
+    TextLineSettings s;
+    auto lines = decode_text_lines(p.data(), 10, 10, s, 1.0, 1.0, 100, 100);
+    CHECK(lines.size() == 1);
+    // cells x 1..6, y 2..3 -> input (4, 8)-(28, 16); height 8 grown by 0.2 * 8 / 0.6 = 8/3 on every side
+    const float g = 8.0f / 3.0f;
+    CHECK(std::fabs(lines[0].x1 - (4 - g)) < 1e-4 && std::fabs(lines[0].y1 - (8 - g)) < 1e-4 &&
+          std::fabs(lines[0].x2 - (28 + g)) < 1e-4 && std::fabs(lines[0].y2 - (16 + g)) < 1e-4 &&
+          std::fabs(lines[0].score - 0.9f) < 1e-6);
+    // scale 0.5 (image twice the model input) doubles the box; clipping keeps it inside a small image
+    auto big = decode_text_lines(p.data(), 10, 10, s, 0.5, 0.5, 40, 40);
+    CHECK(big.size() == 1 && std::fabs(big[0].x1 - 2 * (4 - g)) < 1e-4 && big[0].x2 == 40);
+
+    Image img;
+    img.width = 4; img.height = 3;
+    for (int i = 0; i < 12; ++i) for (int c = 0; c < 3; ++c) img.rgb.push_back(static_cast<uint8_t>(i));
+    Image c = crop_image(img, 1.5, 0.2, 3.1, 1.9);   // -> x 1..4, y 0..2
+    CHECK(c.width == 3 && c.height == 2 && c.rgb[0] == 1 && c.rgb[3 * 3] == 5);
+    Image one = crop_image(img, 9, 9, 9, 9);          // outside: clipped to a single pixel
+    CHECK(one.width == 1 && one.height == 1 && one.rgb[0] == 11);
+}

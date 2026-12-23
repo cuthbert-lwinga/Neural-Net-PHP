@@ -16,7 +16,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_BASE = "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/"
-ORDER = ["minilm_l6", "bge_small_en", "toxicity", "blazeface", "lang_id", "spam", "har", "ocr_line", "photo_quality", "doodle"]
+ORDER = ["minilm_l6", "bge_small_en", "toxicity", "blazeface", "lang_id", "spam", "har", "ocr_line", "textlines", "photo_quality", "doodle"]
 
 
 def sha256(path):

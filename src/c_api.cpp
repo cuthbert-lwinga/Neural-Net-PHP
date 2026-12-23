@@ -25,6 +25,7 @@ struct nn_model {
     std::unique_ptr<Detector> detector;          // made on first use
     std::unique_ptr<ImageClassifier> classifier;
     std::unique_ptr<TextLineReader> reader;
+    std::unique_ptr<TextLineDetector> lines;
     Tensor output;                               // last nn_predict / nn_text result
     std::string text;                            // last JSON result
 };
@@ -214,6 +215,22 @@ const char* nn_ocr(nn_model* m, const char* image, size_t size) {
         o["text"] = r.text;
         o["confidence"] = round_to(r.confidence, 1e-4);
         return finish_json(m, o);
+    }, nullptr);
+}
+
+const char* nn_text_lines(nn_model* m, const char* image, size_t size) {
+    return guard([&]() -> const char* {
+        need(m, "model"); need(image, "image");
+        if (!m->lines) m->lines = std::make_unique<TextLineDetector>(m->model);
+        json::Value list = json::Value::array();
+        for (const TextLine& l : m->lines->detect(load_image_from_memory(reinterpret_cast<const uint8_t*>(image), size))) {
+            json::Value o = json::Value::object(), box = json::Value::array();
+            for (float v : {l.x1, l.y1, l.x2, l.y2}) box.push_back(round_to(v, 0.1));
+            o["box"] = box;
+            o["score"] = round_to(l.score, 1e-4);
+            list.push_back(o);
+        }
+        return finish_json(m, list);
     }, nullptr);
 }
 

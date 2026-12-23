@@ -27,6 +27,8 @@ struct Image {
 // JPEG, PNG, BMP, GIF (first frame), PNM... Throws if the file can't be read.
 Image load_image(const std::string& path);
 Image load_image_from_memory(const uint8_t* data, size_t size);
+// The pixels inside [x1, x2) x [y1, y2) (rounded outwards, clipped to the image; at least 1x1).
+Image crop_image(const Image& image, double x1, double y1, double x2, double y2);
 
 // How a model wants its input image. Read from metadata {"preprocess": {...}}.
 struct Preprocess {
@@ -97,6 +99,36 @@ public:
     int64_t keypoints = 0;
     float conf = 0.3f, iou = 0.5f;
     size_t max_det = 300;
+};
+
+
+// Text-line detection (DBNet-style): the model outputs a [1, 1, H/stride, W/stride] "text here"
+// probability map (sigmoid). Cells above `threshold` are grouped (4-connected); each group whose
+// mean probability is >= box_threshold becomes a box, grown back by the `shrink` the model was
+// trained with (lines were shrunk by shrink x line height on every side). Metadata:
+// {"textlines": {"preprocess": {...}, "stride": 4, "threshold": 0.3, "box_threshold": 0.5,
+//                "shrink": 0.2, "min_pixels": 3}}. Boxes come top to bottom, then left to right.
+struct TextLine {
+    float x1 = 0, y1 = 0, x2 = 0, y2 = 0, score = 0;
+};
+
+struct TextLineSettings {
+    Preprocess pre;
+    double stride = 4, threshold = 0.3, box_threshold = 0.5, shrink = 0.2;
+    int64_t min_pixels = 3;
+    static TextLineSettings from_json(const json::Value& v);
+};
+
+// prob: [h, w] map. sx, sy: model-input pixels per image pixel. Boxes in image pixels.
+std::vector<TextLine> decode_text_lines(const float* prob, int64_t h, int64_t w, const TextLineSettings& s,
+                                        double sx, double sy, int64_t image_w, int64_t image_h);
+
+class TextLineDetector {
+public:
+    explicit TextLineDetector(Model model);
+    std::vector<TextLine> detect(const Image& image);
+    Model model;
+    TextLineSettings settings;
 };
 
 }  // namespace nn

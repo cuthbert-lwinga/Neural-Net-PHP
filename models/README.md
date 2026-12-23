@@ -17,6 +17,7 @@ confirm they give the same answers as PyTorch.
 | [`spam`](#spam) | Short-message spam classifier | 0.6 MB | Apache-2.0 (weights); training data CC BY 4.0 |
 | [`har`](#har) | Human activity recognition from phone sensors | 0.3 MB | Apache-2.0 (weights); training data CC BY 4.0 |
 | [`ocr_line`](#ocr-line) | Printed text-line reader (CRNN + CTC) | 13.2 MB | Apache-2.0 (weights); trained on synthetic text rendered with open-licensed fonts |
+| [`textlines`](#textlines) | Printed text-line detector (small FPN, DBNet-style map) | 0.5 MB | Apache-2.0 (weights); trained on synthetic renders of OFL / Apache / Bitstream Vera licensed fonts |
 | [`photo_quality`](#photo-quality) | Photo quality check (MobileNetV3-small) | 6.1 MB | Apache-2.0 (weights); trained on public-domain scikit-image sample photos and procedural images |
 | [`doodle`](#doodle) | Doodle recognition (40 classes) | 7.7 MB | Apache-2.0 (weights); training data CC BY 4.0 |
 
@@ -135,6 +136,29 @@ confirm they give the same answers as PyTorch.
 - **char accuracy unseen font:** 0.9981
 - **train steps:** 16000
 - **train seconds:** 8792
+
+## textlines
+
+**Printed text-line detector (small FPN, DBNet-style map)**: text detection (fully convolutional, MobileNet-style encoder + FPN)
+
+- **Output:** boxes around each line of printed text, for the OCR model to read
+- **Use it for:** find text lines in screenshots, labels, receipts and documents, then read each with ocr_line. Horizontal printed text (up to a few degrees of tilt); not handwriting, curved or vertical text. Synthetic training data: expect it to need fine-tuning for hard real photos
+- **Try:** `neuralnet lines textlines.nnp page.png --ocr ocr_line.nnp` (or `NeuralNet::ocr()->text('page.png')` in PHP)
+- **Source:** trained in this notebook on synthetic pages
+- **License:** Apache-2.0 (weights); trained on synthetic renders of OFL / Apache / Bitstream Vera licensed fonts
+- **Attribution:** Fonts: DejaVu, Liberation and Google Fonts families as available: Inter_opsz_wght.ttf, Lato-Bold.ttf, Lato-Regular.ttf, Merriweather_opsz_wdth_wght.ttf, Montserrat_wght.ttf, Oswald_wght.ttf, SourceCodePro_wght.ttf, DejaVuSans-Bold.ttf, DejaVuSans-BoldOblique.ttf, DejaVuSans-Oblique.ttf, DejaVuSans.ttf, DejaVuSansDisplay.ttf, DejaVuSansMono-Bold.ttf, DejaVuSansMono-BoldOblique.ttf, DejaVuSansMono-Oblique.ttf, DejaVuSansMono.ttf, DejaVuSerif-Bold.ttf, DejaVuSerif-BoldItalic.ttf, DejaVuSerif-Italic.ttf, DejaVuSerif.ttf, DejaVuSerifDisplay.ttf, DroidSansFallbackFull.ttf, Humor-Sans.ttf, LiberationMono-Bold.ttf, LiberationMono-BoldItalic.ttf, LiberationMono-Italic.ttf, LiberationMono-Regular.ttf, LiberationSans-Bold.ttf, LiberationSans-BoldItalic.ttf, LiberationSans-Italic.ttf, LiberationSans-Regular.ttf, LiberationSerif-Bold.ttf, LiberationSerif-BoldItalic.ttf, LiberationSerif-Italic.ttf, LiberationSerif-Regular.ttf, NotoMono-Regular.ttf, NotoSansMono-Bold.ttf, NotoSansMono-Regular.ttf
+- **File:** `textlines.nnp` (0.5 MB, SHA-256 `d64d960ac407dd62…`)
+- **precision training fonts:** 0.9685
+- **recall training fonts:** 0.9413
+- **f1 training fonts:** 0.9547
+- **precision unseen font:** 0.9701
+- **recall unseen font:** 0.9631
+- **f1 unseen font:** 0.9666
+- **iou threshold:** 0.5
+- **eval pages:** 200
+- **sample lines found:** [3, 19, 15]
+- **train steps:** 9000
+- **train seconds:** 2652
 
 ## photo_quality
 

@@ -1,6 +1,7 @@
 build/
 kaggle/kernel/
 kaggle/kernel_zoo/
+kaggle/kernel_extra/
 *.o
 *.d
 *.nnp

@@ -2,6 +2,7 @@
 
     python3 kaggle/build_kernel.py            -> kaggle/kernel/      (parity check, parity_check.py)
     python3 kaggle/build_kernel.py zoo        -> kaggle/kernel_zoo/  (public model zoo, model_zoo.py)
+    python3 kaggle/build_kernel.py zoo textlines,mrz -> kaggle/kernel_extra/ (only those zoo sections, own kernel)
     kaggle kernels push -p kaggle/kernel
     kaggle kernels output cuthbertlwinga/glnn-parity-check -p build/kaggle
     kaggle kernels output cuthbertlwinga/glnn-model-zoo -p build/zoo
@@ -14,9 +15,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ZOO = len(sys.argv) > 1 and sys.argv[1] == "zoo"
-OUT = os.path.join(HERE, "kernel_zoo" if ZOO else "kernel")
-KERNEL_ID = os.environ.get("NEURALNET_KAGGLE_KERNEL", "cuthbertlwinga/glnn-model-zoo" if ZOO else "cuthbertlwinga/glnn-parity-check")
-BODY, CODE_FILE, TITLE = ("model_zoo.py", "nnp_zoo.py", "neuralnet model zoo") if ZOO else ("parity_check.py", "nnp_parity.py", "neuralnet parity check")
+ONLY = sys.argv[2] if ZOO and len(sys.argv) > 2 else ""   # comma-separated zoo sections
+OUT = os.path.join(HERE, "kernel_extra" if ONLY else "kernel_zoo" if ZOO else "kernel")
+KERNEL_ID = os.environ.get("NEURALNET_KAGGLE_KERNEL", "cuthbertlwinga/neuralnet-zoo-extra" if ONLY else
+                           "cuthbertlwinga/glnn-model-zoo" if ZOO else "cuthbertlwinga/glnn-parity-check")
+BODY, CODE_FILE, TITLE = (("model_zoo.py", "nnp_zoo_extra.py", "neuralnet zoo extra") if ONLY else
+                          ("model_zoo.py", "nnp_zoo.py", "neuralnet model zoo") if ZOO else
+                          ("parity_check.py", "nnp_parity.py", "neuralnet parity check"))
 
 
 def read(*parts):
@@ -33,6 +38,8 @@ for name, src in modules.items():
     script.append("with open('/kaggle/working/nnp_py/%s', 'w') as _f:\n    _f.write(%r)" % (name, src))
 script.append("sys.path.insert(0, '/kaggle/working/nnp_py')")
 if ZOO:
+    if ONLY:
+        script.append("os.environ['NEURALNET_ZOO_ONLY'] = %r" % ONLY)
     script.append("import runpy\nrunpy.run_path('/kaggle/working/nnp_py/model_zoo.py', run_name='__main__')")
 else:
     script.append(read("kaggle", BODY))

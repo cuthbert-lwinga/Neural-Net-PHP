@@ -48,4 +48,10 @@ interface Backend
 
     /** @return array{text: string, confidence: float} */
     public function ocr(mixed $image): array;
+
+    /**
+     * Text-line detectors: lines of printed text, top to bottom.
+     * @return array<int, array{box: float[], score: float}>
+     */
+    public function textLines(mixed $image): array;
 }

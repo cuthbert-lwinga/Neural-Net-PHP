@@ -172,7 +172,7 @@ foreach (array_keys(Zoo::models()) as $name) {
                         break;   // the C++ side is covered by `neuralnet check`
                     }
                     $md = $model->metadata();
-                    $cfg = ($md['detection'] ?? $md['classify'])['preprocess'];
+                    $cfg = ($md['detection'] ?? $md['classify'] ?? $md['textlines'])['preprocess'];
                     [$x] = Image::preprocess(Image::load($dir . '/' . $h['image']), $cfg);
                     $exp = $tv->tensor($h['expected'] ?? 'expected');
                     $d = $maxDiff($x->data, $exp->data);
@@ -189,6 +189,30 @@ foreach (array_keys(Zoo::models()) as $name) {
                         }
                     }
                     $report($bad === 0, "$label: " . count($images) . " images, $bad texts differ from Python");
+                    break;
+                case 'textlines':
+                    $bad = 0;
+                    $worstBox = $worstScore = 0.0;
+                    $images = array_slice($h['images'], 0, $engine === 'php' ? max(1, min($limit, 2)) : PHP_INT_MAX);
+                    foreach ($images as $i => $file) {
+                        $got = $model->textLines($dir . '/' . $file);
+                        $want = $h['expected_boxes'][$i];
+                        if (count($got) !== count($want)) {
+                            $bad++;
+                            echo "        $file: found " . count($got) . ' lines, Python found ' . count($want) . "\n";
+                            continue;
+                        }
+                        foreach ($want as $k => $w) {
+                            for ($c = 0; $c < 4; $c++) {
+                                $worstBox = max($worstBox, abs($got[$k]['box'][$c] - $w[$c]));
+                            }
+                            $worstScore = max($worstScore, abs($got[$k]['score'] - $w[4]));
+                        }
+                    }
+                    $boxTol = (float) ($h['box_tolerance'] ?? 0.5) + 0.05;   // + rounding to 0.1 px
+                    $scoreTol = (float) ($h['score_tolerance'] ?? 1e-3) + 1e-4;
+                    $report($bad === 0 && $worstBox <= $boxTol && $worstScore <= $scoreTol, sprintf('%s: %d images, %d line counts differ, max box diff %.2f px, max score diff %.1e',
+                        $label, count($images), $bad, $worstBox, $worstScore));
                     break;
             }
         }
@@ -222,6 +246,9 @@ if (count($engines) === 2) {
         }
         if (!$only || in_array('ocr_line', $only, true)) {
             $a['ocr'] = NeuralNet::ocr()->read("$dir/ocr_line_sample_1.png");
+        }
+        if ((!$only || in_array('textlines', $only, true)) && is_file("$dir/textlines_sample_0.png") && is_file("$dir/textlines.nnp")) {
+            $a['lines'] = NeuralNet::ocr()->findLines("$dir/textlines_sample_0.png");
         }
         $answers[$engine] = $a;
     }
@@ -296,6 +323,29 @@ if ($want('blazeface') && extension_loaded('gd')) {
         sprintf('faces: blur removes %d%% of the face detail, rest of the image untouched', 100 - (int) round(100 * $after / $before)));
     $crop = $faces->smartCrop($orig, 200, 300);
     $report(imagesx($crop) === 200 && imagesy($crop) === 300 && count($faces->detect($crop)) === 1, 'faces: smart crop keeps the face in frame');
+}
+
+// MRZ parsing (no model): the ICAO 9303 specimens, plus OCR-style damage.
+if (!$only || in_array('mrz', $only, true)) {
+    echo "mrz\n";
+    $Mrz = \NeuralNetPHP\Tasks\Mrz::class;
+    $td3 = ['P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<', 'L898902C36UTO7408122F1204159ZE184226B<<<<<10'];
+    $r = $Mrz::parse($td3);
+    $report($r['format'] === 'TD3' && $r['valid'] && $r['surname'] === 'ERIKSSON' && $r['given_names'] === 'ANNA MARIA'
+        && $r['document_number'] === 'L898902C3' && $r['birth_date'] === '1974-08-12' && $r['expiry_date'] === '2012-04-15' && $r['sex'] === 'F',
+        'TD3 passport specimen parses, all check digits pass');
+    $r = $Mrz::parse(['I<UTOD231458907<<<<<<<<<<<<<<<', '7408122F1204159UTO<<<<<<<<<<<6', 'ERIKSSON<<ANNA<MARIA<<<<<<<<<<']);
+    $report($r['format'] === 'TD1' && $r['valid'] && $r['document_number'] === 'D23145890', 'TD1 ID card specimen parses');
+    $r = $Mrz::parse(['I<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<', 'D231458907UTO7408122F1204159<<<<<<<6']);
+    $report($r['format'] === 'TD2' && $r['valid'], 'TD2 specimen parses');
+    $r = $Mrz::find(['Some header', 'P<UT0ERIKSS0N<<ANNA<MARIA<<<<<<<<<<<<<<<', 'l898902C36UT074O8122F12O4159ZE184226B<<<<<1O', 'footer']);
+    $report($r !== null && $r['valid'] && $r['surname'] === 'ERIKSSON' && $r['issuer'] === 'UTO', 'misreads (0/O, dropped fillers, lowercase) are repaired');
+    $r = $Mrz::parse([$td3[0], 'L898902C36UTO7408122F1204169ZE184226B<<<<<10']);
+    $report(!$r['valid'] && !$r['checks']['expiry_date'], 'a wrong digit fails its check digit');
+    $r = $Mrz::parse([$td3[0], 'L898902C36UTO7408122F1204159ZE184226B<<<<<19']);
+    $report($r['valid'] && ($r['repaired']['composite_digit']['expected'] ?? '') === '0', 'TD3: a misread final digit is repaired when every field checks');
+    $rows = \NeuralNetPHP\Tasks\Ocr::rows([['box' => [200, 10, 260, 30], 't' => 'b'], ['box' => [0, 12, 120, 31], 't' => 'a'], ['box' => [0, 50, 90, 70], 't' => 'c']]);
+    $report(array_map(static fn ($r) => implode('', array_column($r, 't')), $rows) === ['ab', 'c'], 'ocr rows: pieces on one row are joined left to right');
 }
 
 // LightGBM in PHP vs LightGBM itself (expected.json was made by lightgbm 4.6 predict()).

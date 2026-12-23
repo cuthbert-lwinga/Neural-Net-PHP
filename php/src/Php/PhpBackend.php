@@ -124,6 +124,23 @@ final class PhpBackend implements Backend
         return ['text' => $r['text'], 'confidence' => round($r['confidence'], 4)];
     }
 
+    public function textLines(mixed $image): array
+    {
+        $cfg = $this->section('textlines');
+        $img = Image::load($image);
+        [$x, $place] = Image::preprocess($img, $cfg['preprocess']);
+        $y = $this->graph->forward($x);
+        if (count($y->shape) !== 4 || $y->shape[0] !== 1 || $y->shape[1] !== 1) {
+            throw new NeuralNetException('text lines: model output must be [1, 1, h, w]');
+        }
+        $lines = Image::decodeTextLines($y->data, $y->shape[2], $y->shape[3], $cfg, $place['sx'], $place['sy'], $img->width, $img->height);
+        foreach ($lines as &$l) {
+            $l['box'] = array_map(static fn ($v) => round($v, 1), $l['box']);
+            $l['score'] = round($l['score'], 4);
+        }
+        return $lines;
+    }
+
     private function section(string $key): array
     {
         return $this->header['metadata'][$key] ?? throw new NeuralNetException("this model has no \"$key\" settings (wrong kind of model)");

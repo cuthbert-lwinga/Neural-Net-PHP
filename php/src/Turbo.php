@@ -36,6 +36,7 @@ final class Turbo
         const char* nn_detect(nn_model* model, const char* image, size_t size, float conf, float iou);
         const char* nn_classify(nn_model* model, const char* image, size_t size, int top_k);
         const char* nn_ocr(nn_model* model, const char* image, size_t size);
+        const char* nn_text_lines(nn_model* model, const char* image, size_t size);
         C;
 
     private static ?\FFI $ffi = null;

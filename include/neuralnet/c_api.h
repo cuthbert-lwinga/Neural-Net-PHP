@@ -67,6 +67,8 @@ NN_API const char* nn_detect(nn_model* model, const char* image, size_t size, fl
 NN_API const char* nn_classify(nn_model* model, const char* image, size_t size, int top_k);
 /* Text-line readers: {"text": "Protein 12.5g", "confidence": 0.98}. */
 NN_API const char* nn_ocr(nn_model* model, const char* image, size_t size);
+/* Text-line detectors: [{"box": [x1, y1, x2, y2], "score": 0.93}, ...], top to bottom. */
+NN_API const char* nn_text_lines(nn_model* model, const char* image, size_t size);
 
 #ifdef __cplusplus
 }

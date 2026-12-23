@@ -366,6 +366,75 @@
     "train_seconds": 8792.2
    }
   },
+  "textlines": {
+   "file": "textlines.nnp",
+   "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines.nnp",
+   "size": 510724,
+   "sha256": "d64d960ac407dd62c3e26b5211287ecbbfda6009f3152757c6304dbc19896e06",
+   "tests": [
+    {
+     "file": "textlines_test.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_test.nnp",
+     "size": 5017984,
+     "sha256": "cdc654b53bbeabe0eda37be1be1e79a0ce335f83569abf57ef90bbf1c14d6748"
+    },
+    {
+     "file": "textlines_test_images.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_test_images.nnp",
+     "size": 2432,
+     "sha256": "32fd9fc3f66054e0dbe6456b2694499683cda24f6048e54eb244afc3c37bc2f4"
+    },
+    {
+     "file": "textlines_test_preprocess.nnp",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_test_preprocess.nnp",
+     "size": 4915520,
+     "sha256": "ececb24d8fa267ab980610d6c291edf39714c4915a01b61b33c13cfe779380d3"
+    },
+    {
+     "file": "textlines_sample_0.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_sample_0.png",
+     "size": 61321,
+     "sha256": "f675625d49a732d2bce0edd7253963e6791bb5b50105c6ebd95a5f483802254f"
+    },
+    {
+     "file": "textlines_sample_1.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_sample_1.png",
+     "size": 809002,
+     "sha256": "d078c93d620bade9c39df18c70ede0362ff4b676cdaf20be3af21a0b47ff61d9"
+    },
+    {
+     "file": "textlines_sample_2.png",
+     "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/textlines_sample_2.png",
+     "size": 120377,
+     "sha256": "4f9544338e246dd77be8d26bfa129d80cf5012f73c864735ac231581cb9c74b7"
+    }
+   ],
+   "title": "Printed text-line detector (small FPN, DBNet-style map)",
+   "kind": "text detection (fully convolutional, MobileNet-style encoder + FPN)",
+   "output": "boxes around each line of printed text, for the OCR model to read",
+   "source": "trained in this notebook on synthetic pages",
+   "license": "Apache-2.0 (weights); trained on synthetic renders of OFL / Apache / Bitstream Vera licensed fonts",
+   "attribution": "Fonts: DejaVu, Liberation and Google Fonts families as available: Inter_opsz_wght.ttf, Lato-Bold.ttf, Lato-Regular.ttf, Merriweather_opsz_wdth_wght.ttf, Montserrat_wght.ttf, Oswald_wght.ttf, SourceCodePro_wght.ttf, DejaVuSans-Bold.ttf, DejaVuSans-BoldOblique.ttf, DejaVuSans-Oblique.ttf, DejaVuSans.ttf, DejaVuSansDisplay.ttf, DejaVuSansMono-Bold.ttf, DejaVuSansMono-BoldOblique.ttf, DejaVuSansMono-Oblique.ttf, DejaVuSansMono.ttf, DejaVuSerif-Bold.ttf, DejaVuSerif-BoldItalic.ttf, DejaVuSerif-Italic.ttf, DejaVuSerif.ttf, DejaVuSerifDisplay.ttf, DroidSansFallbackFull.ttf, Humor-Sans.ttf, LiberationMono-Bold.ttf, LiberationMono-BoldItalic.ttf, LiberationMono-Italic.ttf, LiberationMono-Regular.ttf, LiberationSans-Bold.ttf, LiberationSans-BoldItalic.ttf, LiberationSans-Italic.ttf, LiberationSans-Regular.ttf, LiberationSerif-Bold.ttf, LiberationSerif-BoldItalic.ttf, LiberationSerif-Italic.ttf, LiberationSerif-Regular.ttf, NotoMono-Regular.ttf, NotoSansMono-Bold.ttf, NotoSansMono-Regular.ttf",
+   "use": "find text lines in screenshots, labels, receipts and documents, then read each with ocr_line. Horizontal printed text (up to a few degrees of tilt); not handwriting, curved or vertical text. Synthetic training data: expect it to need fine-tuning for hard real photos",
+   "cli": "neuralnet lines textlines.nnp page.png --ocr ocr_line.nnp",
+   "metrics": {
+    "precision_training_fonts": 0.9685,
+    "recall_training_fonts": 0.9413,
+    "f1_training_fonts": 0.9547,
+    "precision_unseen_font": 0.9701,
+    "recall_unseen_font": 0.9631,
+    "f1_unseen_font": 0.9666,
+    "iou_threshold": 0.5,
+    "eval_pages": 200,
+    "sample_lines_found": [
+     3,
+     19,
+     15
+    ],
+    "train_steps": 9000,
+    "train_seconds": 2652.1
+   }
+  },
   "photo_quality": {
    "file": "photo_quality.nnp",
    "url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/models-v2/photo_quality.nnp",

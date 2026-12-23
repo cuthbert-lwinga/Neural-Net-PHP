@@ -6,6 +6,7 @@
 //   neuralnet text    MODEL.nnp                       text model: one line of text per row on stdin, prints outputs
 //   neuralnet detect  MODEL.nnp IMAGE... [--conf C] [--iou I]   prints one JSON line per box
 //   neuralnet ocr     MODEL.nnp IMAGE...                       reads one line of text per image
+//   neuralnet lines   MODEL.nnp IMAGE... [--ocr OCR.nnp]       finds text lines (and reads them with --ocr)
 //   neuralnet classify MODEL.nnp IMAGE... [--top 5]            image classifiers: top labels per image
 //
 // Inputs whose shape has an unknown size besides the batch (e.g. sequence length) get it from
@@ -20,6 +21,7 @@
 #include <iostream>
 #include <sstream>
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,7 @@ int usage() {
                  "  neuralnet text    MODEL.nnp                (lines of text on stdin)\n"
                  "  neuralnet detect  MODEL.nnp IMAGE... [--conf 0.3] [--iou 0.5]\n"
                  "  neuralnet ocr     MODEL.nnp IMAGE...       (one text line per image)\n"
+                 "  neuralnet lines   MODEL.nnp IMAGE... [--ocr OCR.nnp]   (find text lines; read them with --ocr)\n"
                  "  neuralnet classify MODEL.nnp IMAGE... [--top 5]\n");
     return 2;
 }
@@ -128,9 +131,37 @@ int cmd_check(const std::string& model_path, const std::string& test_path, doubl
         return pass ? 0 : 1;
     }
 
+    if (kind == "textlines") {   // image files -> line boxes, as Python found them
+        TextLineDetector det(m);
+        const json::Value& images = t.header.at("images");
+        const json::Value& want = t.header.at("expected_boxes");
+        const double btol = t.header.get_number("box_tolerance", 0.5), stol = t.header.get_number("score_tolerance", 1e-3);
+        int bad = 0;
+        double worst_box = 0.0, worst_score = 0.0;
+        for (size_t i = 0; i < images.size(); ++i) {
+            std::vector<TextLine> got = det.detect(load_image(dir_of(test_path) + images[i].as_string()));
+            const json::Value& w = want[i];
+            if (got.size() != w.size()) {
+                ++bad;
+                std::printf("  %s: found %zu lines, Python found %zu\n", images[i].as_string().c_str(), got.size(), w.size());
+                continue;
+            }
+            for (size_t k = 0; k < got.size(); ++k) {
+                const float g[5] = {got[k].x1, got[k].y1, got[k].x2, got[k].y2, got[k].score};
+                for (int c = 0; c < 4; ++c) worst_box = std::max(worst_box, std::fabs(g[c] - w[k][c].as_number()));
+                worst_score = std::max(worst_score, std::fabs(g[4] - w[k][4].as_number()));
+            }
+        }
+        const bool pass = bad == 0 && worst_box <= btol && worst_score <= stol;
+        std::printf("%s: %zu images, %d line counts differ from Python, max box diff %.3g px (tolerance %.3g), max score diff %.3g\n",
+                    pass ? "PASS" : "FAIL", images.size(), bad, worst_box, btol, worst_score);
+        return pass ? 0 : 1;
+    }
+
     if (kind == "preprocess") {   // image file -> model input tensor
         const json::Value* det = m.metadata.find("detection");
         if (!det) det = m.metadata.find("classify");
+        if (!det) det = m.metadata.find("textlines");
         if (!det) throw std::runtime_error("model has no detection/classify settings");
         Image img = load_image(dir_of(test_path) + t.header.at("image").as_string());
         Tensor got = preprocess(img, Preprocess::from_json(det->at("preprocess")));
@@ -306,6 +337,32 @@ int cmd_ocr(const std::string& path, const std::vector<std::string>& images) {
     return 0;
 }
 
+int cmd_lines(const std::string& path, const std::vector<std::string>& images, const std::string& ocr_path) {
+    TextLineDetector det(Model::load(path));
+    std::unique_ptr<TextLineReader> reader;
+    if (!ocr_path.empty()) reader = std::make_unique<TextLineReader>(Model::load(ocr_path));
+    for (const std::string& file : images) {
+        Image img = load_image(file);
+        json::Value o = json::Value::object(), list = json::Value::array();
+        o["image"] = file;
+        for (const TextLine& l : det.detect(img)) {
+            json::Value e = json::Value::object(), box = json::Value::array();
+            for (float v : {l.x1, l.y1, l.x2, l.y2}) box.push_back(std::round(v * 10.0) / 10.0);
+            e["box"] = box;
+            e["score"] = std::round(l.score * 10000.0) / 10000.0;
+            if (reader) {
+                OcrResult r = reader->read(crop_image(img, l.x1, l.y1, l.x2, l.y2));
+                e["text"] = r.text;
+                e["confidence"] = std::round(r.confidence * 10000.0) / 10000.0;
+            }
+            list.push_back(e);
+        }
+        o["lines"] = list;
+        std::printf("%s\n", o.dump().c_str());
+    }
+    return 0;
+}
+
 int cmd_classify(const std::string& path, const std::vector<std::string>& images, size_t top) {
     ImageClassifier clf(Model::load(path));
     for (const std::string& file : images) {
@@ -411,6 +468,15 @@ int main(int argc, char** argv) {
             std::vector<std::string> images(argv + 3, argv + argc);
             if (images.empty()) return usage();
             return cmd_ocr(model, images);
+        }
+        if (cmd == "lines") {
+            std::vector<std::string> images;
+            for (int i = 3; i < argc; ++i) {
+                if (std::strncmp(argv[i], "--", 2) == 0) { ++i; continue; }
+                images.push_back(argv[i]);
+            }
+            if (images.empty()) return usage();
+            return cmd_lines(model, images, option(argc, argv, "--ocr", ""));
         }
         if (cmd == "bench")
             return cmd_bench(model, std::max(1LL, std::atoll(option(argc, argv, "--batch", "1"))),

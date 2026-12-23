@@ -912,6 +912,70 @@ def export_ocr_test(model, path, image_files, images_hwc_uint8, ocr, confidence_
     return texts, confs
 
 
+# ---------------------------------------------------------------- text-line detection
+
+def decode_text_lines(prob, cfg, sx, sy, image_w, image_h):
+    """Text-line boxes from a detector's probability map, exactly as C++ and PHP do it.
+
+    prob: [h, w] map at 1/stride of the model input (the model ends in a sigmoid). cfg = the
+    "textlines" metadata. The model was trained on line boxes shrunk by `shrink` x line height on
+    every side; blobs above `threshold` are grown back by the same amount. Returns
+    [[x1, y1, x2, y2, score], ...] in image pixels, top to bottom, then left to right.
+    """
+    import numpy as np
+    p = np.asarray(prob, dtype=np.float32)
+    h, w = p.shape
+    thr, box_thr = float(cfg.get("threshold", 0.3)), float(cfg.get("box_threshold", 0.5))
+    stride, shrink, min_px = float(cfg.get("stride", 4)), float(cfg.get("shrink", 0.2)), int(cfg.get("min_pixels", 3))
+    on = p.astype(np.float64) > thr
+    seen = np.zeros_like(on)
+    boxes = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if not on[y0, x0] or seen[y0, x0]:
+                continue
+            stack, seen[y0, x0] = [(y0, x0)], True
+            n, total, x1, y1, x2, y2 = 0, 0.0, x0, y0, x0, y0
+            while stack:   # 4-connected flood fill
+                y, x = stack.pop()
+                n += 1
+                total += float(p[y, x])
+                x1, y1, x2, y2 = min(x1, x), min(y1, y), max(x2, x), max(y2, y)
+                for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= yy < h and 0 <= xx < w and on[yy, xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        stack.append((yy, xx))
+            score = total / n
+            if n < min_px or score < box_thr:
+                continue
+            # map cells [x1, x2 + 1) -> model-input pixels, then undo the training shrink
+            bx1, by1, bx2, by2 = x1 * stride, y1 * stride, (x2 + 1) * stride, (y2 + 1) * stride
+            grow = shrink * (by2 - by1) / (1.0 - 2.0 * shrink)
+            bx1, by1, bx2, by2 = bx1 - grow, by1 - grow, bx2 + grow, by2 + grow
+            box = [min(max(bx1 / sx, 0.0), image_w), min(max(by1 / sy, 0.0), image_h),
+                   min(max(bx2 / sx, 0.0), image_w), min(max(by2 / sy, 0.0), image_h)]
+            if box[2] - box[0] >= 1 and box[3] - box[1] >= 1:
+                boxes.append(box + [score])
+    boxes.sort(key=lambda b: (b[1], b[0], b[2], b[3]))
+    return boxes
+
+
+def export_text_lines_test(model, path, image_files, images_hwc_uint8, cfg, box_tolerance=0.5, score_tolerance=1e-3):
+    """Test file for `neuralnet check`: C++ / PHP must find the same line boxes in the image files."""
+    model.eval()
+    expected = []
+    with torch.no_grad():
+        for img in images_hwc_uint8:
+            x, sx, sy = preprocess_image(img, cfg["preprocess"])
+            prob = model.cpu()(x)[0, 0].numpy()
+            h, w = int(img.shape[0]), int(img.shape[1])
+            expected.append(decode_text_lines(prob, cfg, sx, sy, w, h))
+    write_file(path, {"format": "nnp-test", "kind": "textlines", "producer": PRODUCER, "images": list(image_files),
+                      "expected_boxes": expected, "box_tolerance": float(box_tolerance),
+                      "score_tolerance": float(score_tolerance)}, {})
+    return expected
+
+
 # ---------------------------------------------------------------- text models (Hugging Face)
 
 def _hf_parts(model):

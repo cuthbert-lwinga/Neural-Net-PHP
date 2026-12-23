@@ -131,6 +131,15 @@ final class Model
         return $this->backend->ocr($image);
     }
 
+    /**
+     * Text-line detectors: lines of printed text, top to bottom.
+     * @return array<int, array{box: float[], score: float}>
+     */
+    public function textLines(mixed $image): array
+    {
+        return $this->backend->textLines($image);
+    }
+
     /** @internal */
     public function backend(): Backend
     {

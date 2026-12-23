@@ -240,4 +240,100 @@ std::vector<Detection> Detector::detect(const Image& image) {
     return dets;
 }
 
+
+Image crop_image(const Image& img, double x1, double y1, double x2, double y2) {
+    if (img.width <= 0 || img.height <= 0) throw std::invalid_argument("crop_image: empty image");
+    const int64_t a = std::clamp<int64_t>(static_cast<int64_t>(std::floor(x1)), 0, img.width - 1);
+    const int64_t b = std::clamp<int64_t>(static_cast<int64_t>(std::floor(y1)), 0, img.height - 1);
+    const int64_t c = std::clamp<int64_t>(static_cast<int64_t>(std::ceil(x2)), a + 1, img.width);
+    const int64_t d = std::clamp<int64_t>(static_cast<int64_t>(std::ceil(y2)), b + 1, img.height);
+    Image out;
+    out.width = c - a;
+    out.height = d - b;
+    out.rgb.resize(static_cast<size_t>(out.width * out.height * 3));
+    for (int64_t y = b; y < d; ++y)
+        std::copy(img.rgb.begin() + (y * img.width + a) * 3, img.rgb.begin() + (y * img.width + c) * 3,
+                  out.rgb.begin() + (y - b) * out.width * 3);
+    return out;
+}
+
+TextLineSettings TextLineSettings::from_json(const json::Value& v) {
+    TextLineSettings s;
+    s.pre = Preprocess::from_json(v.at("preprocess"));
+    s.stride = v.get_number("stride", 4);
+    s.threshold = v.get_number("threshold", 0.3);
+    s.box_threshold = v.get_number("box_threshold", 0.5);
+    s.shrink = v.get_number("shrink", 0.2);
+    s.min_pixels = static_cast<int64_t>(v.get_number("min_pixels", 3));
+    return s;
+}
+
+std::vector<TextLine> decode_text_lines(const float* p, int64_t h, int64_t w, const TextLineSettings& s,
+                                        double sx, double sy, int64_t image_w, int64_t image_h) {
+    // Same walk as python/export_pytorch.py decode_text_lines (stack flood fill, 4 neighbours).
+    const size_t n_cells = static_cast<size_t>(h * w);
+    std::vector<uint8_t> on(n_cells), seen(n_cells, 0);
+    for (size_t i = 0; i < n_cells; ++i) on[i] = static_cast<double>(p[i]) > s.threshold;
+    std::vector<TextLine> boxes;
+    std::vector<std::pair<int64_t, int64_t>> stack;
+    const double W = static_cast<double>(image_w), H = static_cast<double>(image_h);
+    auto clampd = [](double v, double hi) { return std::min(std::max(v, 0.0), hi); };
+    for (int64_t y0 = 0; y0 < h; ++y0) {
+        for (int64_t x0 = 0; x0 < w; ++x0) {
+            const size_t i0 = static_cast<size_t>(y0 * w + x0);
+            if (!on[i0] || seen[i0]) continue;
+            seen[i0] = 1;
+            stack.assign(1, {y0, x0});
+            int64_t n = 0, x1 = x0, y1 = y0, x2 = x0, y2 = y0;
+            double total = 0;
+            while (!stack.empty()) {
+                auto [y, x] = stack.back();
+                stack.pop_back();
+                ++n;
+                total += static_cast<double>(p[y * w + x]);
+                x1 = std::min(x1, x); y1 = std::min(y1, y); x2 = std::max(x2, x); y2 = std::max(y2, y);
+                const int64_t ny[4] = {y - 1, y + 1, y, y}, nx[4] = {x, x, x - 1, x + 1};
+                for (int k = 0; k < 4; ++k) {
+                    if (ny[k] < 0 || ny[k] >= h || nx[k] < 0 || nx[k] >= w) continue;
+                    const size_t j = static_cast<size_t>(ny[k] * w + nx[k]);
+                    if (on[j] && !seen[j]) { seen[j] = 1; stack.push_back({ny[k], nx[k]}); }
+                }
+            }
+            const double score = total / static_cast<double>(n);
+            if (n < s.min_pixels || score < s.box_threshold) continue;
+            double bx1 = static_cast<double>(x1) * s.stride, by1 = static_cast<double>(y1) * s.stride;
+            double bx2 = static_cast<double>(x2 + 1) * s.stride, by2 = static_cast<double>(y2 + 1) * s.stride;
+            const double grow = s.shrink * (by2 - by1) / (1.0 - 2.0 * s.shrink);
+            bx1 -= grow; by1 -= grow; bx2 += grow; by2 += grow;
+            const double b[4] = {clampd(bx1 / sx, W), clampd(by1 / sy, H), clampd(bx2 / sx, W), clampd(by2 / sy, H)};
+            if (b[2] - b[0] >= 1 && b[3] - b[1] >= 1)
+                boxes.push_back({static_cast<float>(b[0]), static_cast<float>(b[1]), static_cast<float>(b[2]),
+                                 static_cast<float>(b[3]), static_cast<float>(score)});
+        }
+    }
+    std::stable_sort(boxes.begin(), boxes.end(), [](const TextLine& a, const TextLine& b) {
+        if (a.y1 != b.y1) return a.y1 < b.y1;
+        if (a.x1 != b.x1) return a.x1 < b.x1;
+        if (a.x2 != b.x2) return a.x2 < b.x2;
+        return a.y2 < b.y2;
+    });
+    return boxes;
+}
+
+TextLineDetector::TextLineDetector(Model m) : model(std::move(m)) {
+    const json::Value* t = model.metadata.find("textlines");
+    if (!t) throw std::runtime_error("text-line detector: model metadata has no \"textlines\" section");
+    settings = TextLineSettings::from_json(*t);
+}
+
+std::vector<TextLine> TextLineDetector::detect(const Image& image) {
+    Placement pl;
+    Tensor x = preprocess(image, settings.pre, &pl);
+    Tensor y = model.predict(x);
+    const auto& sh = y.shape();
+    if (sh.size() != 4 || sh[0] != 1 || sh[1] != 1)
+        throw std::runtime_error("text-line detector: expected a [1, 1, h, w] output, got " + shape_str(sh));
+    return decode_text_lines(y.data(), sh[2], sh[3], settings, pl.scale_x, pl.scale_y, image.width, image.height);
+}
+
 }  // namespace nn

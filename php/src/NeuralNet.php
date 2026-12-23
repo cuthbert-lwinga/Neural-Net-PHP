@@ -12,6 +12,7 @@ use NeuralNetPHP\Tasks\Language;
 use NeuralNetPHP\Tasks\Ocr;
 use NeuralNetPHP\Tasks\PhotoQuality;
 use NeuralNetPHP\Tasks\Spam;
+use NeuralNetPHP\Tasks\Mrz;
 use NeuralNetPHP\Tasks\Tagger;
 use NeuralNetPHP\Tasks\Toxicity;
 
@@ -85,7 +86,13 @@ final class NeuralNet
 
     public static function ocr(): Ocr
     {
-        return new Ocr(self::model('ocr_line'));
+        return new Ocr(self::model('ocr_line'), static fn () => self::model('textlines'));
+    }
+
+    /** Passport / ID card machine-readable zone: names, numbers, dates, checked with the check digits. */
+    public static function mrz(): Mrz
+    {
+        return new Mrz(self::ocr());
     }
 
     public static function photoQuality(): PhotoQuality
