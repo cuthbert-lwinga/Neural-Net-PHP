@@ -44,9 +44,10 @@ jobs:
         with: {name: '${{ matrix.platform }}', path: out/libneuralnet.so, if-no-files-found: error}
 
   macos:
-    # One runner builds both architectures (clang cross-compiles): Mac runners are scarce.
+    # One runner builds both architectures (clang cross-compiles): Mac runners are scarce. The intel
+    # pool, because github's apple-silicon queue kept cancelling jobs before a runner showed up.
     name: build macos (arm64 + x64)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}
@@ -85,8 +86,6 @@ jobs:
     needs: [linux, macos, windows]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    # github's apple-silicon queue sometimes gives up before a runner shows; don't let that turn main red
-    continue-on-error: ${{ matrix.platform == 'macos-arm64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -94,7 +93,6 @@ jobs:
           - {platform: linux-x64,      runner: ubuntu-24.04,     php: '8.1'}
           - {platform: linux-x64-avx2, runner: ubuntu-24.04,     php: '8.4'}
           - {platform: linux-arm64,    runner: ubuntu-24.04-arm, php: '8.3'}
-          - {platform: macos-arm64,    runner: macos-15,         php: '8.3'}
           - {platform: macos-x64,      runner: macos-15-intel,   php: '8.2'}
           - {platform: windows-x64,    runner: windows-2022,     php: '8.3'}
     env:
@@ -105,6 +103,32 @@ jobs:
         with: {php-version: '${{ matrix.php }}', extensions: 'ffi, gd, curl, opcache', ini-values: 'ffi.enable=1, memory_limit=2G', coverage: none}
       - uses: actions/download-artifact@v4
         with: {name: '${{ matrix.platform }}', path: 'php/lib/${{ matrix.platform }}'}
+      - uses: actions/cache@v4
+        with: {path: .models, key: 'models-${{ hashFiles(''models/zoo.json'') }}'}
+      - name: engine
+        run: php php/bin/neuralnet engine
+      - name: tests (both engines; the big text models only on turbo)
+        shell: bash
+        run: |
+          php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php --small
+          php php/tests/run.php --engine=cpp --only=minilm_l6,bge_small_en,toxicity
+
+  # The apple-silicon test runs only for turbo releases and when started by hand (Actions tab, "Run
+  # workflow"): github's macos-15 queue often gives up before a runner shows, which turned every push red.
+  test-mac-arm64:
+    name: php 8.3 on macos-arm64
+    if: startsWith(github.ref, 'refs/tags/turbo-v') || github.event_name == 'workflow_dispatch'
+    needs: [macos]
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      NEURALNET_MODELS: ${{ github.workspace }}/.models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: '8.3', extensions: 'ffi, gd, curl, opcache', ini-values: 'ffi.enable=1, memory_limit=2G', coverage: none}
+      - uses: actions/download-artifact@v4
+        with: {name: macos-arm64, path: php/lib/macos-arm64}
       - uses: actions/cache@v4
         with: {path: .models, key: 'models-${{ hashFiles(''models/zoo.json'') }}'}
       - name: engine
@@ -142,7 +166,7 @@ jobs:
   release:
     name: publish turbo release
     if: startsWith(github.ref, 'refs/tags/turbo-v')
-    needs: [test, test-alpine]
+    needs: [test, test-alpine, test-mac-arm64]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
