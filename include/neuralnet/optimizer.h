@@ -60,13 +60,16 @@ public:
     double epsilon, rho;
 };
 
+// weight_decay > 0 makes it AdamW: weights shrink by lr * weight_decay each step, apart from the
+// gradient (decoupled, like torch.optim.AdamW).
 class Adam : public Optimizer {
 public:
-    explicit Adam(double lr = 0.001, double decay_rate = 0.0, double eps = 1e-7, double b1 = 0.9, double b2 = 0.999)
-        : Optimizer(lr, decay_rate), epsilon(eps), beta_1(b1), beta_2(b2) {}
-    std::string type() const override { return "adam"; }
+    explicit Adam(double lr = 0.001, double decay_rate = 0.0, double eps = 1e-7, double b1 = 0.9, double b2 = 0.999,
+                  double weight_decay_value = 0.0)
+        : Optimizer(lr, decay_rate), epsilon(eps), beta_1(b1), beta_2(b2), weight_decay(weight_decay_value) {}
+    std::string type() const override { return weight_decay > 0.0 ? "adamw" : "adam"; }
     void update(const Param& p) override;
-    double epsilon, beta_1, beta_2;
+    double epsilon, beta_1, beta_2, weight_decay;
 };
 
 }  // namespace nn

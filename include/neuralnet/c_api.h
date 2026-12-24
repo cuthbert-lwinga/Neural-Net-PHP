@@ -70,6 +70,26 @@ NN_API const char* nn_ocr(nn_model* model, const char* image, size_t size);
 /* Text-line detectors: [{"box": [x1, y1, x2, y2], "score": 0.93}, ...], top to bottom. */
 NN_API const char* nn_text_lines(nn_model* model, const char* image, size_t size);
 
+/* Training (dense chains: dense, activations, dropout, flatten). Build the model as a .nnp file with
+   starting weights, nn_load() it, then:
+   nn_compile: spec is JSON {"loss": "categorical_crossentropy"|"binary_crossentropy"|"mean_squared_error"|
+     "mean_absolute_error", "optimizer": {"type": "sgd"|"adagrad"|"rmsprop"|"adam"|"adamw", "learning_rate": 0.001,
+     "decay": 0, "momentum": 0, "epsilon": 1e-7, "rho": 0.9, "beta_1": 0.9, "beta_2": 0.999, "weight_decay": 0.01},
+     "accuracy": "categorical"|"binary"|"regression"|null}. Resets optimizer state. Returns 0, or -1 on error. */
+NN_API int nn_compile(nn_model* model, const char* spec_json);
+/* Seeds the generator dropout uses, so a run can be repeated. */
+NN_API void nn_set_seed(uint64_t seed);
+/* One epoch: rows of x (shape xshape, dimension 0 = rows) in the given order (n row indices; NULL = in order),
+   `batch` rows per step (0 = all). Returns JSON {"loss", "data_loss", "regularization_loss", "accuracy"}
+   (accuracy null without a metric), or NULL on error. */
+NN_API const char* nn_train_epoch(nn_model* model, const float* x, const int64_t* xshape, int xndim,
+                                  const float* y, const int64_t* yshape, int yndim, const int64_t* order, int64_t batch);
+/* Loss and accuracy on data without training, same JSON as nn_train_epoch. */
+NN_API const char* nn_evaluate(nn_model* model, const float* x, const int64_t* xshape, int xndim,
+                               const float* y, const int64_t* yshape, int yndim, int64_t batch);
+/* Writes the model (with its current weights) to a .nnp file. Returns 0, or -1 on error. */
+NN_API int nn_save(nn_model* model, const char* path);
+
 #ifdef __cplusplus
 }
 #endif

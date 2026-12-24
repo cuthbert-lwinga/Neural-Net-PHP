@@ -18,7 +18,7 @@ namespace NeuralNetPHP;
 final class Turbo
 {
     /** Library version this PHP code is written against (major.minor must match). */
-    public const VERSION = '0.5.0';
+    public const VERSION = '0.6.0';
     public const SCOPE = 'NEURALNET';
 
     /** The C declarations PHP needs (a copy of include/neuralnet/c_api.h without comments). */
@@ -37,6 +37,11 @@ final class Turbo
         const char* nn_classify(nn_model* model, const char* image, size_t size, int top_k);
         const char* nn_ocr(nn_model* model, const char* image, size_t size);
         const char* nn_text_lines(nn_model* model, const char* image, size_t size);
+        int nn_compile(nn_model* model, const char* spec_json);
+        void nn_set_seed(uint64_t seed);
+        const char* nn_train_epoch(nn_model* model, const float* x, const int64_t* xshape, int xndim, const float* y, const int64_t* yshape, int yndim, const int64_t* order, int64_t batch);
+        const char* nn_evaluate(nn_model* model, const float* x, const int64_t* xshape, int xndim, const float* y, const int64_t* yshape, int yndim, int64_t batch);
+        int nn_save(nn_model* model, const char* path);
         C;
 
     private static ?\FFI $ffi = null;

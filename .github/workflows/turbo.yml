@@ -112,6 +112,8 @@ jobs:
         run: |
           php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php --small
           php php/tests/run.php --engine=cpp --only=minilm_l6,bge_small_en,toxicity
+      - name: training tests (both engines, against each other and PyTorch)
+        run: php -d memory_limit=1G -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/train.php
 
   # The apple-silicon test runs only for turbo releases and when started by hand (Actions tab, "Run
   # workflow"): github's macos-15 queue often gives up before a runner shows, which turned every push red.
@@ -138,6 +140,8 @@ jobs:
         run: |
           php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/run.php --small
           php php/tests/run.php --engine=cpp --only=minilm_l6,bge_small_en,toxicity
+      - name: training tests (both engines, against each other and PyTorch)
+        run: php -d memory_limit=1G -d opcache.enable_cli=1 -d opcache.jit_buffer_size=128M -d opcache.jit=tracing php/tests/train.php
 
   test-alpine:
     name: php on ${{ matrix.platform }}
@@ -161,6 +165,7 @@ jobs:
             apk add --no-cache libffi-dev $PHPIZE_DEPS >/dev/null && docker-php-ext-install ffi >/dev/null
             php php/bin/neuralnet engine
             php -d memory_limit=2G php/tests/run.php --small
+            php -d memory_limit=1G php/tests/train.php
             chown -R '"$(id -u):$(id -g)"' .models'
 
   release:

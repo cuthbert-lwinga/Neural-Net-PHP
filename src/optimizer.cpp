@@ -57,6 +57,7 @@ void RMSprop::update(const Param& p) {
 void Adam::update(const Param& p) {
     check(p);
     Slot& s = slot(p);  // a = momentum, b = cache
+    if (weight_decay > 0.0) p.value->arr() *= static_cast<float>(1.0 - current_learning_rate * weight_decay);
     const float b1 = static_cast<float>(beta_1), b2 = static_cast<float>(beta_2);
     s.a.arr() = b1 * s.a.arr() + (1.0f - b1) * p.grad->arr();
     s.b.arr() = b2 * s.b.arr() + (1.0f - b2) * p.grad->arr().square();

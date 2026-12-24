@@ -30,7 +30,7 @@ Tensor::Tensor(Shape shape, float fill) : shape_(std::move(shape)) {
     data_.assign(static_cast<size_t>(shape_size(shape_)), fill);
 }
 
-Tensor::Tensor(Shape shape, std::vector<float> values) : shape_(std::move(shape)), data_(std::move(values)) {
+Tensor::Tensor(Shape shape, std::vector<float> values) : shape_(std::move(shape)), data_(values.begin(), values.end()) {
     if (static_cast<int64_t>(data_.size()) != shape_size(shape_))
         throw std::invalid_argument("tensor: " + std::to_string(data_.size()) + " values do not fit shape " + shape_str(shape_));
 }
