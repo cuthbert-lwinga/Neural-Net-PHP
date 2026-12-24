@@ -31,7 +31,7 @@ use NeuralNetPHP\Tasks\Toxicity;
  */
 final class NeuralNet
 {
-    public const VERSION = '0.5.0';
+    public const VERSION = '2.0.0';
 
     /** @var array<string, Model> */
     private static array $loaded = [];
