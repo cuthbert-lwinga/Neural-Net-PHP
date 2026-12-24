@@ -2,7 +2,7 @@
 
 ![Tests](https://github.com/cuthbert-lwinga/Neural-Net-PHP/actions/workflows/turbo.yml/badge.svg) ![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4) ![License](https://img.shields.io/badge/license-Apache--2.0-orange) ![Python at runtime](https://img.shields.io/badge/python%20at%20runtime-none-lightgrey)
 
-![Neural Network GIF](docs/neural-network.gif)
+![Three networks training in PHP: sorting 3 classes, a yes/no split with dropout, and fitting a curve](docs/training.gif)
 
 **Neural networks for PHP: define them, train them, run them.** Build a network in a few lines, train
 it on your own data, save it, and use it anywhere PHP runs. Pretrained models come as a bonus: catch
@@ -723,7 +723,8 @@ include/neuralnet/   public headers (neuralnet.h includes everything; conv.h = C
                 classification, ocr.h = text-line reading)
 third_party/    eigen (submodule), stb/stb_image.h (public domain image loader)
 src/            library
-tools/neuralnet.cpp  command-line tool; make_training_fixture.py (the PyTorch training reference for the tests)
+tools/neuralnet.cpp  command-line tool; make_training_fixture.py (the PyTorch training reference for the tests),
+                make_training_gif.py + train_gif_data.php (docs/training.gif, drawn from real training runs)
 examples/       spiral demo (C++), training in PHP (train_spiral.php, train_text_classifier.php)
 tests/          C++ tests (tests.cpp) and Python interop tests (interop.py)
 python/         nnp_format.py (stdlib reader/writer), export_pytorch.py, nnp_zoo.py (model downloads)
