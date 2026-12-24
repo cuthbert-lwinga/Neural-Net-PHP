@@ -85,6 +85,8 @@ jobs:
     needs: [linux, macos, windows]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    # github's apple-silicon queue sometimes gives up before a runner shows; don't let that turn main red
+    continue-on-error: ${{ matrix.platform == 'macos-arm64' }}
     strategy:
       fail-fast: false
       matrix:
