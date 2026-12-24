@@ -376,6 +376,37 @@ foreach ($engines as $engine) {
     $check(count($h) === 3 && end($h)['accuracy'] !== null, 'a loaded network keeps training with its saved loss and optimizer');
 }
 
+// ------------------------------------------------------------------ 5b. data bigger than one copy chunk
+
+echo "\nbig data (more than 65,536 values, copied to C++ in chunks)\n";
+mt_srand(21);
+$bigX = $bigY = [];
+for ($i = 0; $i < 400; $i++) {
+    $row = [];
+    for ($j = 0; $j < 300; $j++) {
+        $row[] = mt_rand() / mt_getrandmax() - 0.5;
+    }
+    $bigX[] = $row;
+    $bigY[] = ($row[0] + $row[299] > 0 ? 1 : 0) + ($row[150] > 0 ? 2 : 0);   // needs the first, middle and last values
+}
+$outs = [];
+foreach ($engines as $engine) {
+    $net = Network::sequential([Layer::dense(16, 'relu'), Layer::dense(4, 'softmax')], seed: 4, engine: $engine);
+    $net->compile('categorical_crossentropy', Optimizer::adam(0.01));
+    $h = $net->train($bigX, $bigY, epochs: 3, batchSize: 50, shuffle: false, verbose: false);
+    $outs[$engine] = $net->predict([$bigX[0], $bigX[399]]);
+    $check(is_finite(end($h)['loss']), sprintf('[%s] 120,000 values train (loss %.4f)', $engine, end($h)['loss']));
+}
+if (count($outs) === 2) {
+    $d = 0.0;
+    foreach ($outs['cpp'] as $i => $row) {
+        foreach ($row as $j => $v) {
+            $d = max($d, abs($v - $outs['php'][$i][$j]));
+        }
+    }
+    $check($d < 1e-4, sprintf('both engines see the same data, last chunk included (max difference %.1e)', $d));
+}
+
 // ------------------------------------------------------------------ 6. early stopping, callbacks, shapes
 
 echo "\nearly stopping and callbacks\n";
