@@ -9,3 +9,6 @@ kaggle/kernel_extra/
 .DS_Store
 __pycache__/
 php/lib/
+
+# small synthetic PyTorch reference for php/tests/train.php (made by tools/make_training_fixture.py)
+!php/tests/fixtures/torch_training.nnp

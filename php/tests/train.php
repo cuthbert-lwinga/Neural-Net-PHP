@@ -311,7 +311,8 @@ if (is_file($fixture)) {
         }
     }
 } else {
-    echo "\n(PyTorch fixture not found; run tools/make_training_fixture.py)\n";
+    // the fixture is committed; on CI a missing file means the PyTorch check silently stopped running
+    $check(getenv('CI') === false, 'PyTorch fixture php/tests/fixtures/torch_training.nnp is missing (run tools/make_training_fixture.py)');
 }
 
 // ------------------------------------------------------------------ 4. learning real problems
