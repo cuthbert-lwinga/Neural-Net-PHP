@@ -83,10 +83,10 @@ final class TurboEngine implements Engine
         }
         $data = $this->ffi->new('float[' . max(1, $n) . ']');
         if ($n > 0) {
-            $base = $this->ffi->cast('float*', \FFI::addr($data));
+            // copy in chunks of 64k values (pack() of millions of values at once uses a lot of memory)
             foreach (array_chunk($flat, 1 << 16) as $k => $chunk) {
                 $bin = pack('g*', ...$chunk);
-                \FFI::memcpy($base + ($k << 16), $bin, strlen($bin));
+                \FFI::memcpy(\FFI::addr($data[$k << 16]), $bin, strlen($bin));
             }
         }
         $s = $this->ffi->new("int64_t[$nd]");
