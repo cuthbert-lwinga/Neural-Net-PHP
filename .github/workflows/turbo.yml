@@ -170,7 +170,11 @@ jobs:
 
   release:
     name: publish turbo release
-    if: startsWith(github.ref, 'refs/tags/turbo-v')
+    # a failing test blocks the release; github not finding an apple-silicon runner (cancelled) doesn't
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/turbo-v') &&
+      needs.test.result == 'success' && needs.test-alpine.result == 'success' &&
+      (needs.test-mac-arm64.result == 'success' || needs.test-mac-arm64.result == 'cancelled')
     needs: [test, test-alpine, test-mac-arm64]
     runs-on: ubuntu-24.04
     permissions:
