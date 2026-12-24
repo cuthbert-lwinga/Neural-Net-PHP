@@ -1,52 +1,52 @@
 {
  "format": "neuralnet-turbo",
- "version": "0.5.0",
- "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/turbo-v0.5.0/",
+ "version": "0.6.0",
+ "base_url": "https://github.com/cuthbert-lwinga/Neural-Net-PHP/releases/download/turbo-v0.6.0/",
  "builds": {
   "linux-arm64": {
    "file": "neuralnet-linux-arm64.so",
-   "size": 2666488,
-   "sha256": "ce9a1a528727daa3e9ff0efe820e259825493dd643957df7e90aa688e4d817b3"
+   "size": 2667640,
+   "sha256": "f8abf2c0bf2b50c57a1d90f30fd03f84b5b77b4e7ea05dbbbce37123efc9a6ad"
   },
   "linux-musl-arm64": {
    "file": "neuralnet-linux-musl-arm64.so",
-   "size": 2819240,
-   "sha256": "56462bcfe951e9632b797bd1596d3a16feb62d5ac0461e790fcb5b89d4f30999"
+   "size": 2820368,
+   "sha256": "9a35b469127c7192cadafb9c4b40a15123a1b0ef843fa12e1b90aa978290777c"
   },
   "linux-musl-x64-avx2": {
    "file": "neuralnet-linux-musl-x64-avx2.so",
-   "size": 2883872,
-   "sha256": "486c0c6aa634605a32fa0014288527cf629702cb4d39c8ea418af521f58cc9c5"
+   "size": 2918712,
+   "sha256": "310a7de86c2fa31bfd4a89df7419387c797787dfe3df5be9388928a3a35b31dc"
   },
   "linux-musl-x64": {
    "file": "neuralnet-linux-musl-x64.so",
-   "size": 2818296,
-   "sha256": "7fd09dd3570ab656bdc29bb2e34a5ed4b84ca1991cac87e6a2ac9dca39b89861"
+   "size": 2849000,
+   "sha256": "d8042d9b7d613787cff1951f341ab4cb831752e5e87a11e3f3fcf19c433d8b3d"
   },
   "linux-x64-avx2": {
    "file": "neuralnet-linux-x64-avx2.so",
-   "size": 2725216,
-   "sha256": "35bde0355cf51ba99de7eec9a930d385f3d617cbaafd09b8efbf004729089c8a"
+   "size": 2760032,
+   "sha256": "e7ddd8c0b8b763b5b4d6e61904a9d93e53b35e4dd1ae825162bbec9a11469fd4"
   },
   "linux-x64": {
    "file": "neuralnet-linux-x64.so",
-   "size": 2662712,
-   "sha256": "67719324c345ab307f669c414e461774d2f5226e50616be0e26a1755bcf6d785"
+   "size": 2689344,
+   "sha256": "ac2aff1f9d995cefd6625b35a4730370dff985b107795cc6e4aebc05c9ecbe67"
   },
   "macos-arm64": {
    "file": "neuralnet-macos-arm64.dylib",
-   "size": 865888,
-   "sha256": "ec55422e4e181ec2117bd1e9c29505e6c000f75a28b26b01146a775be2bd2aac"
+   "size": 900784,
+   "sha256": "99993b112fe0608161542011417aa82b344a84e4cf7c683f906145bc1b0cf61b"
   },
   "macos-x64": {
    "file": "neuralnet-macos-x64.dylib",
-   "size": 925816,
-   "sha256": "91592bac3d86a12e048dd9b51698b3ea7f9e939c902280f48c189eabf7f34f8a"
+   "size": 944040,
+   "sha256": "cb64b124a6df93e19d8fdeb5f766e863a219fae81923b35565323bb338a6d677"
   },
   "windows-x64": {
    "file": "neuralnet-windows-x64.dll",
-   "size": 3988578,
-   "sha256": "a0dbe51e89e4f3a749b34c75d68ce27cc1623c6059eaa4163bc262d2cf10bcfd"
+   "size": 4007820,
+   "sha256": "3788a6fb7c7a65533ed9724faa726e50b59a67dc546578ca74a2c82136a31c0a"
   }
  }
 }
