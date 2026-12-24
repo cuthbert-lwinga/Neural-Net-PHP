@@ -94,6 +94,8 @@ opcache.jit_buffer_size=128M
 
 ## Train your own network 🏋️
 
+![The networks you can train in PHP: perceptron, deep feed-forward, dropout, regression, autoencoder, transfer learning](docs/networks.gif)
+
 Describe the layers, pick a loss and an optimizer, train. Sizes coming into each layer are worked out
 from your data, so a dense layer only needs its number of outputs.
 
@@ -724,7 +726,8 @@ include/neuralnet/   public headers (neuralnet.h includes everything; conv.h = C
 third_party/    eigen (submodule), stb/stb_image.h (public domain image loader)
 src/            library
 tools/neuralnet.cpp  command-line tool; make_training_fixture.py (the PyTorch training reference for the tests),
-                make_training_gif.py + train_gif_data.php (docs/training.gif, drawn from real training runs)
+                make_training_gif.py + train_gif_data.php (docs/training.gif), make_networks_gif.py +
+                networks_gif_data.php (docs/networks.gif): both drawn from real training runs
 examples/       spiral demo (C++), training in PHP (train_spiral.php, train_text_classifier.php)
 tests/          C++ tests (tests.cpp) and Python interop tests (interop.py)
 python/         nnp_format.py (stdlib reader/writer), export_pytorch.py, nnp_zoo.py (model downloads)
