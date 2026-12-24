@@ -156,6 +156,12 @@ keeping the shape, then `(pixel / 255 − mean) / std`) and outputs `[1, steps, 
 class 0 is the CTC blank, class i is `charset[i − 1]`. Decoding takes the best class per step,
 merges repeats and drops blanks.
 
+**Networks trained in PHP** (`Network::save()`) keep how they were trained in `metadata.training`, so
+`Network::load()` can keep training them:
+`{"loss": "categorical_crossentropy", "optimizer": {"type": "adam", "learning_rate": 0.001, ...}, "accuracy": "categorical"}`
+(the optimizer's running state isn't saved). `TextClassifier` files add
+`{"kind": "text_classifier", "labels": [...], "embeddings": "minilm"}`.
+
 Sizes in `input_shape` other than the batch may also be `-1` (any image size, any sequence length).
 
 Unknown layer types are rejected with a clear error, so an older reader never silently runs a model

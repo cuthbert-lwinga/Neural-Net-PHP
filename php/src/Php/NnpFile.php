@@ -105,6 +105,52 @@ final class NnpFile
         }
     }
 
+    /**
+     * Writes a .nnp file the C++ library and this reader both load: the same layout as the C++
+     * writer (each tensor on a 64-byte boundary, CRC-32 of the blob), written to path.tmp, then moved.
+     *
+     * @param array<string, mixed> $header
+     * @param array<string, Tensor> $tensors name => tensor, in file order
+     */
+    public static function write(string $path, array $header, array $tensors): void
+    {
+        foreach (['tensors', 'blob_size', 'blob_crc32'] as $key) {
+            if (array_key_exists($key, $header)) {
+                throw new NeuralNetException("nnp: header key \"$key\" is reserved");
+            }
+        }
+        $table = [];
+        $blob = '';
+        foreach ($tensors as $name => $t) {
+            if ($name === '') {
+                throw new NeuralNetException('nnp: empty tensor name');
+            }
+            if (array_product($t->shape) !== count($t->data)) {
+                throw new NeuralNetException("nnp: tensor \"$name\" has " . count($t->data) . ' values for shape [' . implode(', ', $t->shape) . ']');
+            }
+            $blob .= str_repeat("\0", (64 - strlen($blob) % 64) % 64);
+            $bytes = $t->data ? pack('g*', ...$t->data) : '';
+            $table[$name] = ['dtype' => 'float32', 'shape' => array_map('intval', $t->shape), 'offset' => strlen($blob), 'nbytes' => strlen($bytes)];
+            $blob .= $bytes;
+        }
+        $header['tensors'] = $table ?: new \stdClass();
+        $header['blob_size'] = strlen($blob);
+        $header['blob_crc32'] = (int) hexdec(hash('crc32b', $blob));
+        $text = json_encode($header, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
+        $head = self::MAGIC . pack('V', self::VERSION) . pack('P', strlen($text)) . $text;
+        $head .= str_repeat("\0", (64 - strlen($head) % 64) % 64);
+
+        $tmp = $path . '.tmp';
+        if (@file_put_contents($tmp, $head . $blob) !== strlen($head) + strlen($blob)) {
+            @unlink($tmp);
+            throw new NeuralNetException("nnp: cannot write $tmp");
+        }
+        if (!@rename($tmp, $path)) {
+            @unlink($tmp);
+            throw new NeuralNetException("nnp: cannot move $tmp to $path");
+        }
+    }
+
     public function has(string $name): bool
     {
         return isset($this->table[$name]);

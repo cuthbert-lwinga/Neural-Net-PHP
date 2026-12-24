@@ -563,7 +563,7 @@ TEST(pooling_matches_definition) {
     Tensor img = random_tensor({2, 3, 5, 4});
     gmax.forward(img, y, false);
     CHECK(y.shape() == (Shape{2, 3, 1, 1}));
-    CHECK(y[4] == img.values()[4 * 20 + 0] || y[4] >= *std::max_element(img.values().begin() + 80, img.values().begin() + 100));
+    CHECK(y[4] == img[4 * 20 + 0] || y[4] >= *std::max_element(img.data() + 80, img.data() + 100));
     gavg.forward(img, y, false);
     double mean = 0;
     for (int i = 20; i < 40; ++i) mean += img[i];
@@ -672,7 +672,7 @@ TEST(recurrent_layers_match_definition) {
             Tensor y;
             r.forward(x, y, false);
             CHECK(y.shape() == (Shape{k.n, k.t, k.hidden * (k.bidir ? 2 : 1)}));
-            const double d = max_diff(y, naive_recurrent(r, std::vector<double>(x.values().begin(), x.values().end()), k.n, k.t));
+            const double d = max_diff(y, naive_recurrent(r, std::vector<double>(x.data(), x.data() + x.size()), k.n, k.t));
             if (d > 1e-5) {
                 std::printf("  FAIL %s layers=%lld bidir=%d threads=%zu: max diff %.3g\n", r.type().c_str(), (long long)k.layers, k.bidir, threads, d);
                 ++g_failures;

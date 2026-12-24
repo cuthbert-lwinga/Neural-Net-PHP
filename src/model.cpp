@@ -18,7 +18,7 @@
 namespace nn {
 
 namespace {
-constexpr const char* kProducer = "neuralnet-cpp 0.5.0";
+constexpr const char* kProducer = "neuralnet-cpp 0.6.0";
 
 json::Value shape_json(const Shape& s) {
     json::Value a = json::Value::array();
@@ -88,6 +88,7 @@ void Model::set(std::unique_ptr<Loss> loss, std::unique_ptr<Optimizer> optimizer
     loss_ = std::move(loss);
     optimizer_ = std::move(optimizer);
     accuracy_ = std::move(accuracy);
+    accuracy_ready_ = false;
 }
 
 void Model::set_input_shape(const Shape& shape) {
@@ -166,77 +167,113 @@ double Model::backward(const Tensor& target) {
     return data_loss;
 }
 
-std::vector<EpochStats> Model::train(const Tensor& X, const Tensor& y, const TrainOptions& o) {
-    if (!loss_ || !optimizer_) throw std::logic_error("model: call set(loss, optimizer, accuracy) before train()");
-    if (X.rows() != y.rows()) throw std::invalid_argument("model: X has " + std::to_string(X.rows()) + " rows but y has " + std::to_string(y.rows()));
-    if (!is_chain())
+namespace {
+
+void check_trainable(const Model& m, const std::vector<std::unique_ptr<Layer>>& layers) {
+    if (!m.loss() || !m.optimizer()) throw std::logic_error("model: call set(loss, optimizer, accuracy) before train()");
+    if (!m.is_chain())
         throw std::logic_error("model: graph models (with shortcuts or branches) can't be trained in C++ yet; train in PyTorch and export");
-    for (size_t i = 0; i < layers_.size(); ++i)
-        if (!layers_[i]->supports_training())
-            throw std::logic_error("model: layer " + std::to_string(i) + " (" + layers_[i]->type() +
+    for (size_t i = 0; i < layers.size(); ++i)
+        if (!layers[i]->supports_training())
+            throw std::logic_error("model: layer " + std::to_string(i) + " (" + layers[i]->type() +
                                    ") can't be trained in C++ yet; train in PyTorch and export, then use predict()");
-    if (o.epochs < 1 || o.batch_size < 0) throw std::invalid_argument("model: epochs must be >= 1 and batch_size >= 0");
-    if ((o.val_x == nullptr) != (o.val_y == nullptr)) throw std::invalid_argument("model: give both val_x and val_y, or neither");
+}
 
+}  // namespace
+
+Metrics Model::train_epoch(const Tensor& X, const Tensor& y, const std::vector<int64_t>& order_in, int64_t batch_size,
+                           int64_t print_every) {
+    check_trainable(*this, layers_);
+    if (X.rows() != y.rows()) throw std::invalid_argument("model: X has " + std::to_string(X.rows()) + " rows but y has " + std::to_string(y.rows()));
+    if (batch_size < 0) throw std::invalid_argument("model: batch_size must be >= 0");
     const int64_t n = X.rows();
-    const int64_t batch = (o.batch_size == 0 || o.batch_size > n) ? n : o.batch_size;
+    if (n == 0) throw std::invalid_argument("model: no training rows");
+    if (!order_in.empty()) {
+        if (static_cast<int64_t>(order_in.size()) != n) throw std::invalid_argument("model: order must list every row once");
+        for (int64_t r : order_in)
+            if (r < 0 || r >= n) throw std::invalid_argument("model: order has a row index out of range");
+    }
+    if (accuracy_ && !accuracy_ready_) {
+        accuracy_->init(y);
+        accuracy_ready_ = true;
+    }
+    const int64_t batch = (batch_size == 0 || batch_size > n) ? n : batch_size;
     const int64_t steps = (n + batch - 1) / batch;
-    if (accuracy_) accuracy_->init(y);
+    bool identity = true;
+    for (int64_t i = 0; i < static_cast<int64_t>(order_in.size()) && identity; ++i) identity = order_in[static_cast<size_t>(i)] == i;
+    std::vector<int64_t> order;
+    if (!identity) order = order_in;
 
-    std::vector<int64_t> order(static_cast<size_t>(n));
-    std::iota(order.begin(), order.end(), 0);
     std::vector<Param> params;
     for (auto& l : layers_)
         for (const Param& p : l->params()) params.push_back(p);
+
+    double loss_sum = 0.0;
+    int64_t seen = 0, correct = 0, counted = 0;
+    for (int64_t step = 0; step < steps; ++step) {
+        const int64_t start = step * batch;
+        const int64_t count = std::min(batch, n - start);
+        const Tensor* bx = &X;
+        const Tensor* by = &y;
+        if (!identity) {
+            batch_x_.gather_rows(X, order.data() + start, count);
+            batch_y_.gather_rows(y, order.data() + start, count);
+            bx = &batch_x_;
+            by = &batch_y_;
+        } else if (count != n) {
+            batch_x_ = X.slice_rows(start, count);
+            batch_y_ = y.slice_rows(start, count);
+            bx = &batch_x_;
+            by = &batch_y_;
+        }
+        const Tensor& out = forward(*bx, true);
+        if (accuracy_) {
+            auto [c, t] = accuracy_->count(out, *by);
+            correct += c;
+            counted += t;
+        }
+        const double data_loss = backward(*by);
+        loss_sum += data_loss * static_cast<double>(count);
+        seen += count;
+        optimizer_->pre_update();
+        for (const Param& p : params) optimizer_->update(p);
+        optimizer_->post_update();
+        if (print_every > 0 && (step % print_every == 0 || step == steps - 1))
+            std::printf("  step %lld/%lld  loss %.4f  lr %.6g\n", static_cast<long long>(step + 1),
+                        static_cast<long long>(steps), data_loss, optimizer_->current_learning_rate);
+    }
+    Metrics m;
+    m.data_loss = loss_sum / static_cast<double>(std::max<int64_t>(1, seen));
+    m.regularization_loss = regularization_loss();
+    m.loss = m.data_loss + m.regularization_loss;
+    m.accuracy = counted ? static_cast<double>(correct) / static_cast<double>(counted) : NAN;
+    return m;
+}
+
+std::vector<EpochStats> Model::train(const Tensor& X, const Tensor& y, const TrainOptions& o) {
+    check_trainable(*this, layers_);
+    if (X.rows() != y.rows()) throw std::invalid_argument("model: X has " + std::to_string(X.rows()) + " rows but y has " + std::to_string(y.rows()));
+    if (o.epochs < 1 || o.batch_size < 0) throw std::invalid_argument("model: epochs must be >= 1 and batch_size >= 0");
+    if ((o.val_x == nullptr) != (o.val_y == nullptr)) throw std::invalid_argument("model: give both val_x and val_y, or neither");
+    const int64_t n = X.rows();
+    const int64_t batch = (o.batch_size == 0 || o.batch_size > n) ? n : o.batch_size;
+    if (accuracy_) {
+        accuracy_->init(y);
+        accuracy_ready_ = true;
+    }
+    std::vector<int64_t> order(static_cast<size_t>(n));
+    std::iota(order.begin(), order.end(), 0);
 
     std::vector<EpochStats> history;
     for (int epoch = 1; epoch <= o.epochs; ++epoch) {
         const auto t0 = std::chrono::steady_clock::now();
         if (o.shuffle && batch < n) std::shuffle(order.begin(), order.end(), rng());
-        double loss_sum = 0.0;
-        int64_t seen = 0, correct = 0, counted = 0;
-
-        for (int64_t step = 0; step < steps; ++step) {
-            const int64_t start = step * batch;
-            const int64_t count = std::min(batch, n - start);
-            const Tensor* bx = &X;
-            const Tensor* by = &y;
-            if (count != n) {
-                batch_x_.gather_rows(X, order.data() + start, count);
-                batch_y_.gather_rows(y, order.data() + start, count);
-                bx = &batch_x_;
-                by = &batch_y_;
-            }
-
-            const Tensor& out = forward(*bx, true);
-            if (accuracy_) {
-                auto [c, t] = accuracy_->count(out, *by);
-                correct += c;
-                counted += t;
-            }
-            const double data_loss = backward(*by);
-            loss_sum += data_loss * static_cast<double>(count);
-            seen += count;
-
-            optimizer_->pre_update();
-            for (const Param& p : params) optimizer_->update(p);
-            optimizer_->post_update();
-
-            if (o.verbose && o.print_every > 0 && (step % o.print_every == 0 || step == steps - 1))
-                std::printf("  step %lld/%lld  loss %.4f  lr %.6g\n", static_cast<long long>(step + 1),
-                            static_cast<long long>(steps), data_loss, optimizer_->current_learning_rate);
-        }
-
         EpochStats st;
         st.epoch = epoch;
-        st.train.data_loss = loss_sum / static_cast<double>(std::max<int64_t>(1, seen));
-        st.train.regularization_loss = regularization_loss();
-        st.train.loss = st.train.data_loss + st.train.regularization_loss;
-        st.train.accuracy = counted ? static_cast<double>(correct) / static_cast<double>(counted) : NAN;
+        st.train = train_epoch(X, y, order, batch, o.verbose ? o.print_every : 0);
         if (o.val_x) st.validation = evaluate(*o.val_x, *o.val_y, batch);
         st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         history.push_back(st);
-
         if (o.verbose) {
             std::printf("epoch %d/%d  loss %.4f (data %.4f, reg %.4f)", epoch, o.epochs, st.train.loss, st.train.data_loss,
                         st.train.regularization_loss);

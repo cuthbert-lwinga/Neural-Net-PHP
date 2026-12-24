@@ -5,8 +5,11 @@
 
 #include <Eigen/Core>
 
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <limits>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -22,6 +25,28 @@ using MatMap = Eigen::Map<MatRM>;
 using ConstMatMap = Eigen::Map<const MatRM>;
 using ArrMap = Eigen::Map<Eigen::ArrayXf>;
 using ConstArrMap = Eigen::Map<const Eigen::ArrayXf>;
+
+// Tensor memory starts on a 64-byte boundary. Eigen's vectorised loops add in an order that depends
+// on where a buffer starts, so with ordinary allocation the same training run could round
+// differently from one run to the next; a fixed alignment makes a seeded run repeat exactly.
+template <class T>
+struct AlignedAllocator {
+    using value_type = T;
+    static constexpr std::size_t kAlignment = 64;
+    AlignedAllocator() noexcept = default;
+    template <class U>
+    AlignedAllocator(const AlignedAllocator<U>&) noexcept {}
+    T* allocate(std::size_t n) {
+        if (n > std::numeric_limits<std::size_t>::max() / sizeof(T)) throw std::bad_array_new_length();
+        return static_cast<T*>(::operator new(n * sizeof(T), std::align_val_t(kAlignment)));
+    }
+    void deallocate(T* p, std::size_t) noexcept { ::operator delete(p, std::align_val_t(kAlignment)); }
+    template <class U>
+    bool operator==(const AlignedAllocator<U>&) const noexcept { return true; }
+    template <class U>
+    bool operator!=(const AlignedAllocator<U>&) const noexcept { return false; }
+};
+using FloatVec = std::vector<float, AlignedAllocator<float>>;
 
 class Tensor {
 public:
@@ -66,14 +91,14 @@ public:
     // Copy the given rows of src into this tensor (resized to fit). Used for shuffled batches.
     void gather_rows(const Tensor& src, const int64_t* indices, int64_t count);
 
-    std::vector<float>& values() { return data_; }
-    const std::vector<float>& values() const { return data_; }
+    // A copy of the values.
+    std::vector<float> values() const { return std::vector<float>(data_.begin(), data_.end()); }
 
     static Tensor zeros_like(const Tensor& t) { return Tensor(t.shape_); }
 
 private:
     Shape shape_;
-    std::vector<float> data_;
+    FloatVec data_;
 };
 
 }  // namespace nn

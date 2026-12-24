@@ -62,6 +62,56 @@ void need(const void* p, const char* what) {
     if (!p) throw std::invalid_argument(std::string(what) + " is NULL");
 }
 
+Tensor make_tensor(const float* data, const int64_t* shape, int ndim, const char* what) {
+    need(data, what);
+    need(shape, what);
+    if (ndim < 1 || ndim > 8) throw std::invalid_argument(std::string(what) + " must have 1 to 8 dimensions");
+    Shape s(shape, shape + ndim);
+    const int64_t n = shape_size(s);
+    if (n < 0) throw std::invalid_argument(std::string(what) + " shape has a negative size");
+    return Tensor(s, std::vector<float>(data, data + n));
+}
+
+json::Value metrics_json(const Metrics& m) {
+    json::Value o = json::Value::object();
+    o["loss"] = m.loss;
+    o["data_loss"] = m.data_loss;
+    o["regularization_loss"] = m.regularization_loss;
+    o["accuracy"] = std::isnan(m.accuracy) ? json::Value() : json::Value(m.accuracy);
+    return o;
+}
+
+std::unique_ptr<Loss> make_loss(const std::string& t) {
+    if (t == "categorical_crossentropy") return std::make_unique<CategoricalCrossentropy>();
+    if (t == "binary_crossentropy") return std::make_unique<BinaryCrossentropy>();
+    if (t == "mean_squared_error" || t == "mse") return std::make_unique<MeanSquaredError>();
+    if (t == "mean_absolute_error" || t == "mae") return std::make_unique<MeanAbsoluteError>();
+    throw std::invalid_argument("unknown loss \"" + t + "\"");
+}
+
+std::unique_ptr<Optimizer> make_optimizer(const json::Value& o) {
+    const std::string t = o.get_string("type", "adam");
+    const double lr = o.get_number("learning_rate", t == "sgd" || t == "adagrad" ? 1.0 : 0.001);
+    const double decay = o.get_number("decay", 0.0), eps = o.get_number("epsilon", 1e-7);
+    if (!(lr > 0.0) || decay < 0.0) throw std::invalid_argument("optimizer: learning_rate must be > 0 and decay >= 0");
+    if (t == "sgd") return std::make_unique<SGD>(lr, decay, o.get_number("momentum", 0.0));
+    if (t == "adagrad") return std::make_unique<Adagrad>(lr, decay, eps);
+    if (t == "rmsprop") return std::make_unique<RMSprop>(lr, decay, eps, o.get_number("rho", 0.9));
+    if (t == "adam" || t == "adamw")
+        return std::make_unique<Adam>(lr, decay, eps, o.get_number("beta_1", 0.9), o.get_number("beta_2", 0.999),
+                                      o.get_number("weight_decay", t == "adamw" ? 0.01 : 0.0));
+    throw std::invalid_argument("unknown optimizer \"" + t + "\"");
+}
+
+std::unique_ptr<Accuracy> make_accuracy(const json::Value& a) {
+    if (a.is_null()) return nullptr;
+    const std::string t = a.as_string();
+    if (t == "categorical") return std::make_unique<CategoricalAccuracy>();
+    if (t == "binary") return std::make_unique<BinaryAccuracy>();
+    if (t == "regression") return std::make_unique<RegressionAccuracy>();
+    throw std::invalid_argument("unknown accuracy \"" + t + "\"");
+}
+
 }  // namespace
 
 extern "C" {
@@ -232,6 +282,49 @@ const char* nn_text_lines(nn_model* m, const char* image, size_t size) {
         }
         return finish_json(m, list);
     }, nullptr);
+}
+
+int nn_compile(nn_model* m, const char* spec_json) {
+    return guard([&] {
+        need(m, "model"); need(spec_json, "spec");
+        json::Value spec = json::Value::parse(spec_json);
+        m->model.set(make_loss(spec.get_string("loss", "categorical_crossentropy")),
+                     make_optimizer(spec.contains("optimizer") ? spec.at("optimizer") : json::Value::object()),
+                     make_accuracy(spec.contains("accuracy") ? spec.at("accuracy") : json::Value()));
+        return 0;
+    }, -1);
+}
+
+void nn_set_seed(uint64_t seed) { set_seed(seed); }
+
+const char* nn_train_epoch(nn_model* m, const float* x, const int64_t* xshape, int xndim, const float* y, const int64_t* yshape,
+                           int yndim, const int64_t* order, int64_t batch) {
+    return guard([&]() -> const char* {
+        need(m, "model");
+        Tensor X = make_tensor(x, xshape, xndim, "x");
+        Tensor Y = make_tensor(y, yshape, yndim, "y");
+        std::vector<int64_t> ord;
+        if (order) ord.assign(order, order + X.rows());
+        return finish_json(m, metrics_json(m->model.train_epoch(X, Y, ord, batch)));
+    }, nullptr);
+}
+
+const char* nn_evaluate(nn_model* m, const float* x, const int64_t* xshape, int xndim, const float* y, const int64_t* yshape,
+                        int yndim, int64_t batch) {
+    return guard([&]() -> const char* {
+        need(m, "model");
+        Tensor X = make_tensor(x, xshape, xndim, "x");
+        Tensor Y = make_tensor(y, yshape, yndim, "y");
+        return finish_json(m, metrics_json(m->model.evaluate(X, Y, batch)));
+    }, nullptr);
+}
+
+int nn_save(nn_model* m, const char* path) {
+    return guard([&] {
+        need(m, "model"); need(path, "path");
+        m->model.save(path);
+        return 0;
+    }, -1);
 }
 
 }  // extern "C"

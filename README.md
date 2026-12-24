@@ -4,9 +4,23 @@
 
 ![Neural Network GIF](docs/neural-network.gif)
 
-**Pretrained neural networks for PHP.** Catch toxic comments, block spam, find a text's language, run
-semantic search, find faces, read text in images. Nothing to install but the package, and nothing
-leaves your server. 🐘
+**Neural networks for PHP: define them, train them, run them.** Build a network in a few lines, train
+it on your own data, save it, and use it anywhere PHP runs. Pretrained models come as a bonus: catch
+toxic comments, block spam, find a text's language, run semantic search, find faces, read text in
+images. Nothing to install but the package, and nothing leaves your server. 🐘
+
+```php
+use NeuralNetPHP\{Layer, Network, Optimizer};
+
+$net = Network::sequential([
+    Layer::dense(64, 'relu'),
+    Layer::dense(3, 'softmax'),
+]);
+$net->compile('categorical_crossentropy', Optimizer::adam(0.01));
+$net->train($X, $y, epochs: 50, validation: [$Xval, $yval]);
+$net->predict([0.2, -0.5]);        // [0.01, 0.98, 0.01]
+$net->save('mine.nnp');
+```
 
 ```php
 use NeuralNetPHP\NeuralNet;
@@ -17,7 +31,7 @@ NeuralNet::embeddings()->similarity('grilled chicken', 'chicken, grilled');   //
 NeuralNet::faces()->detect('selfie.jpg')[0]->landmarks['left_eye'];         // [244.6, 108.6]
 ```
 
-Two engines, same answers:
+Two engines, same answers (for training too):
 
 - 🐘 **Pure PHP** (default, always works): runs anywhere PHP 8.1 runs. No extension, no compiler,
   no Python. Shared hosting? Fine. The official Docker image with zero extensions? Also fine.
@@ -25,20 +39,26 @@ Two engines, same answers:
   PHP calls through its built-in [FFI](#glossary-). No PHP extension to compile. One command to
   install it; if it's missing or can't load, everything quietly runs on pure PHP instead.
 
-Every model is checked against PyTorch on **both** engines. If PHP or C++ disagrees with PyTorch past
-the fourth decimal place, a test fails and someone (me) gets sad. 😤
+Every model is checked against PyTorch on **both** engines, and so is training: the same network
+trained in PHP, in C++ and in PyTorch ends with the same weights. If they disagree past the fourth
+decimal place, a test fails and someone (me) gets sad. 😤
 
-> **Coming from Neural-Net-PHP v1? 👋** Hi! The original from-scratch PHP library (MIT) lives on in
-> the [`php-legacy`](https://github.com/cuthbert-lwinga/Neural-Net-PHP/tree/php-legacy) branch and
-> the `v1.0.0` tag. This version is a rebuild: it trains in PyTorch, then runs in PHP, with C++ for speed.
+> **Coming from Neural-Net-PHP v1? 👋** Hi! Training in PHP is back, rebuilt on the new engines (and
+> about 30 times faster on the turbo). Your old scripts can keep their class names: `require
+> 'php/legacy.php'` and `new Model()`, `Layer_Dense`, `Optimizer_Adam` and friends work as before
+> ([details](#coming-from-v1-)). The original code lives on in the
+> [`php-legacy`](https://github.com/cuthbert-lwinga/Neural-Net-PHP/tree/php-legacy) branch.
 
 ## Table of contents 📚
 
 - [Install 📦](#install-)
-- [What can it do? 🎁](#what-can-it-do-)
+- [Train your own network 🏋️](#train-your-own-network-%EF%B8%8F)
+  - [Your own text categories (transfer learning)](#your-own-text-categories-transfer-learning-)
+  - [Coming from v1](#coming-from-v1-)
+- [Pretrained models: what can they do? 🎁](#pretrained-models-what-can-they-do-)
 - [The C++ turbo ⚡](#the-c-turbo-)
 - [How fast? ⏱️](#how-fast-%EF%B8%8F)
-- [Your own models 🔥](#your-own-models-)
+- [Your own models (from PyTorch) 🔥](#your-own-models-)
 - [LightGBM models 🌳](#lightgbm-models-)
 - [Settings and deploys 🚀](#settings-and-deploys-)
 - [The C++ library 🛠️](#the-c-library-%EF%B8%8F)
@@ -72,7 +92,109 @@ opcache.jit=tracing
 opcache.jit_buffer_size=128M
 ```
 
-## What can it do? 🎁
+## Train your own network 🏋️
+
+Describe the layers, pick a loss and an optimizer, train. Sizes coming into each layer are worked out
+from your data, so a dense layer only needs its number of outputs.
+
+```php
+use NeuralNetPHP\{Layer, Network, Optimizer};
+
+// X: rows of numbers, y: a class id per row (0, 1, 2...)
+$net = Network::sequential([
+    Layer::dense(64, 'relu'),
+    Layer::dropout(0.1),               // fights overfitting while training; does nothing afterwards
+    Layer::dense(64, 'relu'),
+    Layer::dense(3, 'softmax'),        // one output per class
+], seed: 42);                          // optional: the same seed gives the same run, on both engines
+
+$net->compile('categorical_crossentropy', Optimizer::adam(0.01));
+$history = $net->train($X, $y,
+    epochs: 100,
+    batchSize: 32,
+    validation: [$Xval, $yval],        // scored after every epoch
+    patience: 10,                      // stop when validation stops improving, keep the best weights
+);
+// epoch 1/100  loss 1.0931  acc 0.383  | val loss 1.0712  acc 0.420  | 0.01s
+// ...
+
+$net->predict([0.2, -0.5]);            // [0.01, 0.98, 0.01]
+$net->predictClass([[0.2, -0.5]]);     // [1]
+$net->evaluate($Xtest, $ytest);        // ['loss' => 0.14, 'accuracy' => 0.96, ...]
+echo $net->summary();
+
+$net->save('spiral.nnp');
+Network::load('spiral.nnp')->train($moreX, $moreY, epochs: 10);   // keep training later
+NeuralNetPHP\Model::load('spiral.nnp')->predict([[0.2, -0.5]]);    // or just use it
+```
+
+What you can pick:
+
+| | |
+|---|---|
+| **Layers** | `dense(units, activation)`, `relu()`, `leakyRelu()`, `sigmoid()`, `tanh()`, `softmax()`, `linear()`, `dropout(rate)`, `flatten()` |
+| **Losses** | `categorical_crossentropy` (classes, with softmax; targets are class ids or one-hot rows), `binary_crossentropy` (yes/no, with sigmoid), `mse` and `mae` (numbers) |
+| **Optimizers** | `Optimizer::adam()`, `adamw()`, `sgd(lr, momentum)`, `rmsprop()`, `adagrad()`, all with optional learning-rate decay |
+| **Penalties** | `Layer::dense(64, 'relu', l1: 1e-5, l2: 1e-4)` keeps weights small |
+| **Extras** | validation every epoch, early stopping (`patience`), `onEpoch` callback (return `false` to stop), seeds, training history, `setMetadata()` saved in the file |
+
+A trained network is a plain `.nnp` file: `Model::load()` runs it on either engine, the [C++
+library](#the-c-library-%EF%B8%8F) and Python read it too, and `Network::load()` picks training back up
+with the same loss and optimizer.
+
+**Which engine trains?** The turbo when it's installed, plain PHP otherwise, with the same results
+(checked against each other and against PyTorch in the tests). Plain PHP is fine for small data like
+a few thousand rows; on the turbo the spiral above trains in 0.03 s instead of 0.9 s. Force one with
+`Network::sequential([...], engine: 'php')`.
+
+Training works on dense networks today (the layers in the table). CNN and LSTM layers already *run*
+here, trained in PyTorch; training them in PHP is next on the [roadmap](#roadmap-%EF%B8%8F).
+
+### Your own text categories (transfer learning) 🧲
+
+The pretrained embedding model already knows what text means. Train a small network on top of it,
+and a few examples per category are enough:
+
+```php
+use NeuralNetPHP\TextClassifier;
+
+$clf = TextClassifier::train(
+    ['I was charged twice', 'refund please', 'the app crashes', 'login button does nothing', /* ... */],
+    ['billing',             'billing',       'bug',             'bug',                       /* ... */],
+);
+$clf->label('why did you take my money twice?');      // 'billing'
+$clf->classify('it shows a white screen and closes'); // ['bug' => 0.97, 'billing' => 0.02, ...]
+$clf->save('tickets.nnp');                            // TextClassifier::load('tickets.nnp')
+```
+
+Around 10 examples per category works; more is better. With no examples at all, use the
+[tagger](#tag-anything-no-training-%EF%B8%8F). Same idea for anything else: turn your data into numbers with
+a pretrained model (`NeuralNet::embeddings()->embed($texts)`), then train a `Network` on those numbers.
+See [examples/train_text_classifier.php](examples/train_text_classifier.php).
+
+### Coming from v1 👋
+
+The 2024 class names still work, on top of the new engines:
+
+```php
+require 'vendor/cuthbert-lwinga/neural-net-php/php/legacy.php';
+
+$model = new Model();
+$model->add(new Layer_Dense(2, 64));
+$model->add(new Activation_Relu());
+$model->add(new Layer_Dense(64, 3));
+$model->add(new Activation_Softmax());
+$model->set(new Loss_CategoricalCrossentropy(), new Optimizer_Adam(0.005, 1e-3), new Accuracy_Categorical());
+$model->finalize();
+$model->train($X, $y, epochs: 100, batch_size: 64, validation_data: [$Xval, $yval]);
+$model->save('spiral.nnp');
+```
+
+It's opt-in because it defines global classes (like v1 did). Models are now saved as `.nnp` files.
+Files saved by v1 (made with PHP's `serialize()`, which isn't safe to load) can't be opened: train
+again and save, which is quick now.
+
+## Pretrained models: what can they do? 🎁
 
 Ten ready-to-run models, all under clearly permissive licenses ([Apache-2.0 / MIT](#glossary-), or
 trained by us on [CC BY](#glossary-) / public-domain / synthetic data), so you can use them in
@@ -304,8 +426,9 @@ models. For toxicity or embeddings on every request, use the turbo.
 
 ## Your own models 🔥
 
-Train in PyTorch anywhere (your laptop, [Kaggle](#glossary-), wherever the GPUs are free), export to one
-`.nnp` file, and run it from PHP:
+Dense networks [train right here in PHP](#train-your-own-network-%EF%B8%8F). For the bigger kinds (CNNs,
+LSTMs, transformers), train in PyTorch anywhere (your laptop, [Kaggle](#glossary-), wherever the GPUs are
+free), export to one `.nnp` file, and run it from PHP:
 
 ```python
 # next to python/nnp_format.py and python/export_pytorch.py
@@ -592,15 +715,16 @@ threads). A `Model` keeps working buffers, so use one copy per thread when servi
 ## Layout 🗂️
 
 ```
-php/            the PHP package: src/ (NeuralNet, Model, Turbo, Zoo, Tasks/, Php/ = pure-PHP engine),
-                bin/neuralnet (CLI), preload.php (FFI for web servers), tests/run.php, turbo.json
+php/            the PHP package: src/ (Network + Layer + Optimizer = training, NeuralNet, Model, Turbo, Zoo,
+                Tasks/, Php/ = pure-PHP engine, Train/ = training engines), bin/neuralnet (CLI),
+                preload.php (FFI for web servers), legacy.php (v1 class names), tests/run.php + train.php, turbo.json
 include/neuralnet/   public headers (neuralnet.h includes everything; conv.h = CNN, recurrent.h = RNN,
                 graph.h = shortcuts/branches, transformer.h + tokenizer.h = text, detect.h = images, detection,
                 classification, ocr.h = text-line reading)
 third_party/    eigen (submodule), stb/stb_image.h (public domain image loader)
 src/            library
-tools/neuralnet.cpp  command-line tool
-examples/       spiral demo
+tools/neuralnet.cpp  command-line tool; make_training_fixture.py (the PyTorch training reference for the tests)
+examples/       spiral demo (C++), training in PHP (train_spiral.php, train_text_classifier.php)
 tests/          C++ tests (tests.cpp) and Python interop tests (interop.py)
 python/         nnp_format.py (stdlib reader/writer), export_pytorch.py, nnp_zoo.py (model downloads)
 models/         zoo.json (catalogue: URLs, SHA-256, licenses) and README.md (model cards)
@@ -619,8 +743,11 @@ docs/FORMAT.md  .nnp file format
 6. ~~PHP gang again: pure-PHP engine + C++ turbo through FFI, Composer package~~ ✅ 🐘
 7. ~~Tagger, duplicates, vector index, face blur / smart crop, LightGBM in PHP~~ ✅ · XGBoost next
 8. ~~Text detection (find the lines for OCR), whole-page OCR, passport / ID card MRZ~~ ✅ · YOLOX trained on permissive data, RoBERTa/BPE tokenizer
-9. Serving: a long-running local service with models loaded once
-10. Training CNN/RNN layers in C++ (backward passes), for when we're feeling brave
+9. ~~Training is back in PHP: define, train, save, both engines matching PyTorch, transfer learning, v1 names~~ ✅ 🏋️
+10. Training CNN layers (convolution, pooling, batch norm), in PHP and C++
+11. Training LSTM / GRU layers, then graph networks (ResNet-style shortcuts, autoencoders)
+12. More layers: transposed convolution, RBF, VAE sampling; an optional CUDA download for big CNNs
+13. Serving: a long-running local service with models loaded once
 
 ## Glossary 📖
 

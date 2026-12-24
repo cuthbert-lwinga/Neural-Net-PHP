@@ -89,6 +89,10 @@ public:
     const Shape& input_shape() const { return input_shape_; }
 
     std::vector<EpochStats> train(const Tensor& X, const Tensor& y, const TrainOptions& options = {});
+    // One pass over the rows of X in the given order (empty = 0..n-1), batch rows per optimizer
+    // step (0 = all at once). What train() runs each epoch; lets callers (PHP) own the loop.
+    Metrics train_epoch(const Tensor& X, const Tensor& y, const std::vector<int64_t>& order, int64_t batch_size,
+                        int64_t print_every = 0);
     Metrics evaluate(const Tensor& X, const Tensor& y, int64_t batch_size = 0);
     Tensor predict(const Tensor& X, int64_t batch_size = 0);
 
@@ -125,6 +129,7 @@ private:
     std::vector<Tensor> acts_;    // acts_[i] = output of layer i
     Tensor grad_a_, grad_b_;      // ping-pong gradient buffers
     Tensor batch_x_, batch_y_;
+    bool accuracy_ready_ = false;   // accuracy_->init() ran on the training targets
 };
 
 }  // namespace nn
